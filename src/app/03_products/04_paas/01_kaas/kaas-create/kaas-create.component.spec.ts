@@ -3,8 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { GpuClass, NO_GPU } from '@products/00_shared/models/compute/instance/instance';
 import { CreateKaaS } from '@products/00_shared/models/paas/kaas/kaas';
+import { DiskService } from '@products/00_shared/services/disk.service';
 import { InstanceService } from '@products/00_shared/services/instance.service';
 import { KaasService } from '@products/00_shared/services/kaas.service';
+import { SubnetService } from '@products/00_shared/services/subnet.service';
 import { Organization, Project } from '@shared/models/data/organization';
 import { StateService } from '@shared/services/state.service';
 import { of } from 'rxjs';
@@ -35,6 +37,8 @@ describe('KaasCreateComponent', () => {
         provideHttpClient(),
         { provide: KaasService, useValue: kaasSvc },
         { provide: InstanceService, useValue: instanceSvc },
+        { provide: DiskService, useValue: { listStorageClass: () => of(['default']) } },
+        { provide: SubnetService, useValue: { listByAZ: () => of([]) } },
       ],
     }).compileComponents();
 
