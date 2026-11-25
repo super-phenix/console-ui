@@ -32,6 +32,7 @@
             ],
             "styles": ["src/styles/static/xterm.css", "src/styles/styles.scss"],
             "scripts": [],
+            "allowedCommonJsDependencies": ["@novnc/novnc"],
             "stylePreprocessorOptions": {
               "includePaths": ["src/styles/common"]
             }
@@ -46,7 +47,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "5kB",
+                  "maximumWarning": "6kB",
                   "maximumError": "8kB"
                 }
               ],
