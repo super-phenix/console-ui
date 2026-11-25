@@ -24,9 +24,28 @@ describe('NodeGroupFormComponent', () => {
   let component: NodeGroupFormComponent;
   let fixture: ComponentFixture<NodeGroupFormComponent>;
 
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [NodeGroupFormComponent],
+    }).compileComponents();
+
   async function setup(gpu: string, gpuClassList: GpuClass[]) {
     fixture = TestBed.createComponent(NodeGroupFormComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('index', 0);
+    fixture.componentRef.setInput('storageClassList', []);
+    fixture.componentRef.setInput(
+      'group',
+      new FormGroup({
+        name: new FormControl('pool'),
+        nodeRole: new FormControl(''),
+        replicas: new FormControl(1),
+        cpu: new FormControl(2),
+        memory: new FormControl({ value: 4, unit: 'Gi' }),
+        bootDiskSize: new FormControl(''),
+        storageClass: new FormControl(''),
+      })
+    );
     fixture.componentRef.setInput('index', 0);
     fixture.componentRef.setInput('group', groupForm(gpu));
     fixture.componentRef.setInput('storageClassList', ['default']);
