@@ -110,6 +110,19 @@
           }
         </mat-form-field>
 
+        @if (gpuOptions().length > 0) {
+          <mat-form-field>
+            <mat-label>GPU</mat-label>
+            <mat-select formControlName="gpu" data-testid="gpu-select">
+              <mat-option [value]="NO_GPU">None</mat-option>
+              @for (gpu of gpuOptions(); track gpu.id) {
+                <mat-option [value]="gpu.id">{{ gpu.displayName }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>One dedicated GPU per worker</mat-hint>
+          </mat-form-field>
+        }
+
         <mat-form-field>
           <mat-label>Boot disk size</mat-label>
           <input type="number" matInput pattern="[0-9]+" min="1" max="5000" formControlName="bootDiskSize" />

@@ -110,6 +110,8 @@ export interface CreateKaasNodes {
   bootDiskSize: number;
   storageClass: string;
   subnets: CreateKaasNetwork[];
+  /** GPU class given to each worker of the group: 0 or 1 entry. */
+  gpu?: { device: string }[];
 }
 
 export interface CreateKaasNetwork {

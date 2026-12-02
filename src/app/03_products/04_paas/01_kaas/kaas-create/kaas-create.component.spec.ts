@@ -1,19 +1,47 @@
 import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { GpuClass, NO_GPU } from '@products/00_shared/models/compute/instance/instance';
+import { CreateKaaS } from '@products/00_shared/models/paas/kaas/kaas';
+import { InstanceService } from '@products/00_shared/services/instance.service';
+import { KaasService } from '@products/00_shared/services/kaas.service';
+import { Organization, Project } from '@shared/models/data/organization';
+import { StateService } from '@shared/services/state.service';
+import { of } from 'rxjs';
 
 import { KaasCreateComponent } from './kaas-create.component';
+
+const RTX: GpuClass = { id: 'nvidia-rtx-pro-6000-bse', displayName: 'NVIDIA RTX PRO 6000' };
 
 describe('KaasCreateComponent', () => {
   let component: KaasCreateComponent;
   let fixture: ComponentFixture<KaasCreateComponent>;
+  let kaasSvc: jasmine.SpyObj<KaasService>;
+  let instanceSvc: jasmine.SpyObj<InstanceService>;
 
   beforeEach(async () => {
+    kaasSvc = jasmine.createSpyObj<KaasService>('KaasService', ['create', 'getKubeVersions']);
+    kaasSvc.create.and.returnValue(of({ eid: 'kaas-eid-1' }));
+    kaasSvc.getKubeVersions.and.returnValue(of([]));
+    instanceSvc = jasmine.createSpyObj<InstanceService>('InstanceService', ['listGpuClasses']);
+    instanceSvc.listGpuClasses.and.callFake((_org: string, _prj: string, az: string) =>
+      of(az === 'az-gpu' ? [RTX] : [])
+    );
+
     await TestBed.configureTestingModule({
       imports: [KaasCreateComponent],
-      providers: [provideRouter([]), provideHttpClient()],
-    })
-    .compileComponents();
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: KaasService, useValue: kaasSvc },
+        { provide: InstanceService, useValue: instanceSvc },
+      ],
+    }).compileComponents();
+
+    const stateSvc = TestBed.inject(StateService);
+    stateSvc.organization.set({ id: 'org-1' } as unknown as Organization);
+    stateSvc.project.set({ id: 'proj-1' } as unknown as Project);
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
     fixture = TestBed.createComponent(KaasCreateComponent);
     component = fixture.componentInstance;
@@ -40,5 +68,47 @@ describe('KaasCreateComponent', () => {
     component.firstFormGroup.controls.kubeVersion.setValue('v1.34.5');
     fixture.detectChanges();
     expect(component.disasterRecovery()).toBe(false);
+  });
+
+  describe('GPU', () => {
+    beforeEach(async () => {
+      component.selectedAz.set('az-gpu');
+      component.firstFormGroup.patchValue({ productName: 'cluster-1', az: 'az-gpu', kubeVersion: 'v1.35.0' });
+      component.groups.at(0).patchValue({ storageClass: 'default' });
+      component.networks = [[{ order: 0, id: 'subnet-1' }]];
+      await fixture.whenStable();
+    });
+
+    function sentPayload(): CreateKaaS {
+      return kaasSvc.create.calls.mostRecent().args[3];
+    }
+
+    it('should load the GPU classes of the selected AZ', () => {
+      expect(instanceSvc.listGpuClasses).toHaveBeenCalledWith('org-1', 'proj-1', 'az-gpu');
+      expect(component.gpuClassList.value()).toEqual([RTX]);
+    });
+
+    it('should omit gpu when the group has none', async () => {
+      await component.create();
+
+      expect(sentPayload().spec.groups[0].gpu).toBeUndefined();
+    });
+
+    it('should send the selected GPU class', async () => {
+      component.groups.at(0).patchValue({ gpu: RTX.id });
+
+      await component.create();
+
+      expect(sentPayload().spec.groups[0].gpu).toEqual([{ device: RTX.id }]);
+    });
+
+    it('should reset a class that the new AZ does not offer', async () => {
+      component.groups.at(0).patchValue({ gpu: RTX.id });
+
+      component.selectedAz.set('az-no-gpu');
+      await fixture.whenStable();
+
+      expect(component.groups.at(0).get('gpu')?.value).toBe(NO_GPU);
+    });
   });
 });
