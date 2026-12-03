@@ -42,6 +42,24 @@ export class NetworkSelectComponent {
   subnetsList = signal<ProductSubnet[]>([]);
   networkList: ProductSubnet[] = [];
 
+  kaasWarnings = computed(() => {
+    const entries = this.subnets().map(subnet => ({
+      subnet,
+      overlaps: OverlappedRanges(subnet.subnet?.spec?.cidrBlock ?? '', KAAS_RESERVED_CIDRS),
+    }));
+    return new Map(
+      entries.map(({ subnet, overlaps }) => {
+        const vpc = subnet.subnet?.spec?.vpc;
+        const siblings = vpc
+          ? entries
+              .filter(e => e.subnet.eid !== subnet.eid && e.subnet.subnet?.spec?.vpc === vpc && e.overlaps.length > 0)
+              .map(e => e.subnet)
+          : [];
+        return [subnet.eid, { overlaps, siblings }];
+      })
+    );
+  });
+
   subnetSelected = computed(() => {
     return new FormControl<ProductSubnet | undefined>({
       value: undefined,
@@ -82,20 +100,6 @@ export class NetworkSelectComponent {
   drop(event: CdkDragDrop<never[]>) {
     moveItemInArray(this.networkList, event.previousIndex, event.currentIndex);
     this.updateOutput();
-  }
-
-  kaasOverlaps(subnet: ProductSubnet) {
-    return OverlappedRanges(subnet.subnet?.spec?.cidrBlock ?? '', KAAS_RESERVED_CIDRS);
-  }
-
-  kaasOverlappingSiblings(subnet: ProductSubnet) {
-    const vpc = subnet.subnet?.spec?.vpc;
-    if (!vpc) {
-      return [];
-    }
-    return this.subnets().filter(
-      s => s.eid !== subnet.eid && s.subnet?.spec?.vpc === vpc && this.kaasOverlaps(s).length > 0
-    );
   }
 
   removeItemByIndex(index: number) {

@@ -155,7 +155,7 @@ describe('NetworkSelectComponent', () => {
       expect(podRow[0]).toContain('this subnet overlaps the default KaaS ranges');
       expect(safeRow.length).toBe(1);
       expect(safeRow[0]).toContain('other subnets of this VPC overlap the default KaaS ranges: a-pod (10.10.0.0/16).');
-      expect(component.kaasOverlappingSiblings(vpcSubnets[1])).toEqual([]);
+      expect(component.kaasWarnings().get('a-pod-eid')?.siblings).toEqual([]);
     });
   });
 });

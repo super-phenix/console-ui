@@ -28,7 +28,8 @@
             <mat-icon cdkDragHandle>swap_vert</mat-icon>
           </div>
         </div>
-        @let overlaps = kaasOverlaps(network);
+        @let warnings = kaasWarnings().get(network.eid);
+        @let overlaps = warnings?.overlaps ?? [];
         @if (overlaps.length > 0) {
           <div class="px-3 pb-3">
             <span class="color-warn">
@@ -43,7 +44,7 @@
             </span>
           </div>
         }
-        @let siblings = kaasOverlappingSiblings(network);
+        @let siblings = warnings?.siblings ?? [];
         @if (siblings.length > 0) {
           <div class="px-3 pb-3">
             <span class="color-warn">
