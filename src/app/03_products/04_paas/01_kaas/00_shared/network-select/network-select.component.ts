@@ -13,6 +13,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { ProductSubnet } from '@products/00_shared/models/product.model';
+import { OverlappedRanges } from '@products/00_shared/utils/ip';
+import { KAAS_RESERVED_CIDRS } from '@shared/models/consts';
 
 @Component({
   selector: 'spx-network-select',
@@ -39,6 +41,24 @@ export class NetworkSelectComponent {
 
   subnetsList = signal<ProductSubnet[]>([]);
   networkList: ProductSubnet[] = [];
+
+  kaasWarnings = computed(() => {
+    const entries = this.subnets().map(subnet => ({
+      subnet,
+      overlaps: OverlappedRanges(subnet.subnet?.spec?.cidrBlock ?? '', KAAS_RESERVED_CIDRS),
+    }));
+    return new Map(
+      entries.map(({ subnet, overlaps }) => {
+        const vpc = subnet.subnet?.spec?.vpc;
+        const siblings = vpc
+          ? entries
+              .filter(e => e.subnet.eid !== subnet.eid && e.subnet.subnet?.spec?.vpc === vpc && e.overlaps.length > 0)
+              .map(e => e.subnet)
+          : [];
+        return [subnet.eid, { overlaps, siblings }];
+      })
+    );
+  });
 
   subnetSelected = computed(() => {
     return new FormControl<ProductSubnet | undefined>({
