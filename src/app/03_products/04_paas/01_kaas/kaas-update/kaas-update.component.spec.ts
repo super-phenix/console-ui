@@ -1,13 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { NO_GPU } from '@products/00_shared/models/compute/instance/instance';
 import { CreateKaasNodes, UpdateKaaS, UpdateKaaSProduct } from '@products/00_shared/models/paas/kaas/kaas';
 import { KaasService } from '@products/00_shared/services/kaas.service';
 import { Organization, Project } from '@shared/models/data/organization';
 import { StateService } from '@shared/services/state.service';
-import { of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 import { KaasUpdateComponent } from './kaas-update.component';
 
@@ -45,6 +46,7 @@ describe('KaasUpdateComponent', () => {
   beforeEach(async () => {
     kaasSvc = jasmine.createSpyObj<KaasService>('KaasService', ['update', 'getForUpdate', 'getKubeVersions']);
     kaasSvc.update.and.returnValue(of({}));
+    kaasSvc.getForUpdate.and.returnValue(NEVER);
     kaasSvc.getKubeVersions.and.returnValue(of([]));
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -55,26 +57,37 @@ describe('KaasUpdateComponent', () => {
       providers: [
         provideRouter([]),
         provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ az: 'az1', id: 'eid1' }) } } },
         { provide: KaasService, useValue: kaasSvc },
         { provide: MatDialog, useValue: dialog },
       ],
     }).compileComponents();
 
-    // No organization: the component does not load anything on its own.
-    TestBed.inject(StateService);
     spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+  });
 
+  // Without an organization in the state, the component does not load anything on its own.
+  async function create() {
     fixture = TestBed.createComponent(KaasUpdateComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
-  });
+  }
 
-  it('should create', () => {
+  function selectProject() {
+    const state = TestBed.inject(StateService);
+    state.organization.set({ id: 'org1' } as Organization);
+    state.project.set({ id: 'proj1' } as Project);
+  }
+
+  it('should create', async () => {
+    await create();
     expect(component).toBeTruthy();
   });
 
   describe('GPU', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
+      await create();
       const stateSvc = TestBed.inject(StateService);
       stateSvc.organization.set({ id: 'org-1' } as unknown as Organization);
       stateSvc.project.set({ id: 'proj-1' } as unknown as Project);
@@ -121,5 +134,22 @@ describe('KaasUpdateComponent', () => {
 
       expect(component.gpuChanged()).toBeFalse();
     });
+  });
+
+  it('loads the kube versions of the cluster AZ', async () => {
+    kaasSvc.getKubeVersions.and.returnValue(of(['v1.36.3', 'v1.35.5']));
+    selectProject();
+    await create();
+
+    expect(kaasSvc.getKubeVersions).toHaveBeenCalledWith('org1', 'proj1', 'az1');
+    expect(component.kubeVersions()).toEqual(['v1.36.3', 'v1.35.5']);
+  });
+
+  it('keeps an empty version list when the AZ versions cannot be loaded', async () => {
+    kaasSvc.getKubeVersions.and.returnValue(throwError(() => new Error('503')));
+    selectProject();
+    await create();
+
+    expect(component.kubeVersions()).toEqual([]);
   });
 });
