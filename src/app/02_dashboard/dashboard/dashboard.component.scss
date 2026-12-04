@@ -34,10 +34,6 @@
     }
   }
 
-  & {
-    --col-width: 70px;
-  }
-
   // The one emphasised block of the page: the resource inventory, divided into categories.
   &__inventory {
     // The quota drops under the title when the header has no room for both.
@@ -200,20 +196,6 @@
     padding-block: 6px;
   }
 
-  &__quota-resource {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font: var(--mat-sys-label-medium);
-    color: var(--text-label);
-
-    mat-icon {
-      font-size: 16px;
-      width: 16px;
-      height: 16px;
-    }
-  }
-
   // Used / allocated, with the share used: red once the allocation is full, with an outline when overcommitted.
   &__fill {
     display: flex;
@@ -237,12 +219,6 @@
       font-size: 16px;
       width: 16px;
       height: 16px;
-    }
-
-    & &__infinity {
-      font-size: 2em;
-      line-height: 1;
-      display: inline-block;
     }
 
     &-percent {
@@ -271,6 +247,14 @@
     &--full &-meter-value {
       background-color: var(--text-error);
     }
+  }
+
+  &__infinity {
+    font-size: 1.4em;
+    font-weight: 400;
+    line-height: 1;
+    display: inline-block;
+    vertical-align: middle;
   }
 
   &__quotas-warning {

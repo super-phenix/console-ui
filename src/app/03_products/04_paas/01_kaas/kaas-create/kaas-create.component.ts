@@ -165,7 +165,7 @@ export class KaasCreateComponent {
   subnetsProduct = rxResource({
     params: () => this.selectedAz(),
     stream: () => {
-      if (this.selectedAz() !== '' && this.stateSvc.organization()?.id && this.stateSvc.project()?.id) {
+      if (this.selectedAz() && this.stateSvc.organization()?.id && this.stateSvc.project()?.id) {
         return this.subnetSvc.listByAZ(
           this.stateSvc.organization()!.id,
           this.stateSvc.project()!.id,
