@@ -11,7 +11,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AutoSelectDirective } from '@shared/directives/auto-select.directive';
 import { ComputeSizeFieldComponent } from '@products/00_shared/components/compute-size-field/compute-size-field.component';
 import { MemorySizeFieldComponent } from '@products/00_shared/components/memory-size-field/memory-size-field.component';
-import { CPU_SIZE, MemoryValue } from '@products/00_shared/models/compute/instance/instance';
+import { CPU_SIZE, MemoryValue, GpuClass, NO_GPU } from '@products/00_shared/models/compute/instance/instance';
 import { REPLICAS_MAX, REPLICAS_MIN } from '@products/00_shared/models/paas/kaas/kaas';
 import { MAX_NAME_LENGTH } from '@shared/models/consts';
 import { NODE_GROUP_NAME_MAX_LENGTH } from './node-group-name.validator';
@@ -49,9 +49,26 @@ export class NodeGroupFormComponent {
   index = input.required<number>();
   group = input.required<AbstractControl>();
   storageClassList = input.required<string[]>();
+  /** GPU classes of the AZ. The GPU select is hidden when there is none. */
+  gpuClassList = input<GpuClass[]>([]);
+  protected readonly NO_GPU = NO_GPU;
 
   formGroup = computed(() => {
     return this.group() as FormGroup;
+  });
+
+  /**
+   * Classes offered in the GPU select. The class the group had when the form was
+   * built is kept even if it is missing from the catalog (e.g. removed from the AZ
+   * mapping), so the user sees it.
+   */
+  gpuOptions = computed<GpuClass[]>(() => {
+    const catalog = this.gpuClassList();
+    const current: string = this.formGroup().get('gpu')?.value ?? NO_GPU;
+    if (current !== NO_GPU && !catalog.some(c => c.id === current)) {
+      return [...catalog, { id: current, displayName: current }];
+    }
+    return catalog;
   });
 
   nameControl = computed(() => this.formGroup().get('name') as FormControl<string>);

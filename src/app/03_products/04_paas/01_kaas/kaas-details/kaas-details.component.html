@@ -219,6 +219,16 @@
                     <div class="product-details__card-line gap-4">
                       <span> <strong>Guest:</strong> {{ mt.memory.guest }}</span>
                     </div>
+
+                    @if (mt.gpus?.length) {
+                      <h5 class="label">GPU</h5>
+
+                      <div class="product-details__card-line gap-4" data-testid="kaas-group-gpu">
+                        @for (gpu of mt.gpus; track $index) {
+                          <span>{{ gpu.displayName }} <i>(per worker)</i></span>
+                        }
+                      </div>
+                    }
                   </div>
                 }
               </div>

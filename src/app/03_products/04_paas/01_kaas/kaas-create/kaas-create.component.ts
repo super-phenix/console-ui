@@ -15,9 +15,11 @@ import {
   CPU_DEFAULT_VALUE,
   CPU_VALIDATORS,
   CpuValue,
+  GpuClass,
   MEMORY_DEFAULT_VALUE,
   MEMORY_VALIDATORS,
   MemoryValue,
+  NO_GPU,
 } from '@products/00_shared/models/compute/instance/instance';
 import {
   controlPlaneNetworkPolicies,
@@ -175,6 +177,19 @@ export class KaasCreateComponent {
     },
   });
 
+  gpuClassList = rxResource<GpuClass[], string | null>({
+    params: () => this.selectedAz(),
+    stream: () => {
+      if (this.selectedAz() && this.stateSvc.organization()?.id && this.stateSvc.project()?.id) {
+        return this.instanceSvc
+          .listGpuClasses(this.stateSvc.organization()!.id, this.stateSvc.project()!.id, this.selectedAz()!)
+          .pipe(catchError(() => of<GpuClass[]>([])));
+      }
+      return of<GpuClass[]>([]);
+    },
+    defaultValue: [],
+  });
+
   kubeVersions = rxResource({
     params: () => [this.stateSvc.organization(), this.stateSvc.project()],
     stream: () => {
@@ -202,6 +217,17 @@ export class KaasCreateComponent {
           this.dataStoreFormGroup.controls.storageClassName.setValue(this.storageClassList.value()[0]);
         }
       }
+    });
+
+    // A class picked for another AZ may not exist in the new one.
+    effect(() => {
+      const classes = this.gpuClassList.value();
+      this.groups.controls.forEach(group => {
+        const gpu = group.get('gpu');
+        if (gpu && gpu.value !== NO_GPU && !classes.some(c => c.id === gpu.value)) {
+          gpu.setValue(NO_GPU);
+        }
+      });
     });
 
     // Clear the DR toggle if the selected version stops supporting it.
@@ -301,6 +327,7 @@ export class KaasCreateComponent {
       memory: this.fb.nonNullable.control<MemoryValue>(memory, MEMORY_VALIDATORS),
       storageClass: this.fb.nonNullable.control(storageClass, Validators.required),
       bootDiskSize: this.fb.nonNullable.control(bootDiskSize, Validators.required),
+      gpu: this.fb.nonNullable.control<string>(NO_GPU),
     });
   }
 
@@ -324,6 +351,7 @@ export class KaasCreateComponent {
           bootDiskSize: v.bootDiskSize!,
           storageClass: v.storageClass!,
           subnets: this.networks[i],
+          gpu: v.gpu ? [{ device: v.gpu }] : undefined,
         };
       });
 

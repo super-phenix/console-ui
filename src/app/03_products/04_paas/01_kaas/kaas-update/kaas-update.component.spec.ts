@@ -1,16 +1,68 @@
+import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { provideRouter, Router } from '@angular/router';
+import { NO_GPU } from '@products/00_shared/models/compute/instance/instance';
+import { CreateKaasNodes, UpdateKaaS, UpdateKaaSProduct } from '@products/00_shared/models/paas/kaas/kaas';
+import { KaasService } from '@products/00_shared/services/kaas.service';
+import { Organization, Project } from '@shared/models/data/organization';
+import { StateService } from '@shared/services/state.service';
+import { of } from 'rxjs';
 
 import { KaasUpdateComponent } from './kaas-update.component';
+
+const RTX_ID = 'nvidia-rtx-pro-6000-bse';
+
+function node(name: string, gpu?: { device: string }[]): CreateKaasNodes {
+  return {
+    name,
+    replicas: 1,
+    cpu: 2,
+    memory: '4Gi',
+    bootDiskSize: 10,
+    storageClass: 'default',
+    subnets: [{ order: 0, id: 'subnet-1' }],
+    gpu,
+  };
+}
+
+function product(groups: CreateKaasNodes[]): UpdateKaaSProduct {
+  return {
+    id: 'kaas-1',
+    eid: 'kaas-eid-1',
+    productName: 'cluster-1',
+    gitops: 'false',
+    spec: { kubeVersion: 'v1.35.0', cpNetPol: 'default', workersNetPol: 'default', groups },
+  };
+}
 
 describe('KaasUpdateComponent', () => {
   let component: KaasUpdateComponent;
   let fixture: ComponentFixture<KaasUpdateComponent>;
+  let kaasSvc: jasmine.SpyObj<KaasService>;
+  let dialog: jasmine.SpyObj<MatDialog>;
 
   beforeEach(async () => {
+    kaasSvc = jasmine.createSpyObj<KaasService>('KaasService', ['update', 'getForUpdate', 'getKubeVersions']);
+    kaasSvc.update.and.returnValue(of({}));
+    kaasSvc.getKubeVersions.and.returnValue(of([]));
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    dialog.open.and.returnValue({ afterClosed: () => of(true) } as any);
+
     await TestBed.configureTestingModule({
-      imports: [KaasUpdateComponent]
-    })
-    .compileComponents();
+      imports: [KaasUpdateComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: KaasService, useValue: kaasSvc },
+        { provide: MatDialog, useValue: dialog },
+      ],
+    }).compileComponents();
+
+    // No organization: the component does not load anything on its own.
+    TestBed.inject(StateService);
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
 
     fixture = TestBed.createComponent(KaasUpdateComponent);
     component = fixture.componentInstance;
@@ -19,5 +71,55 @@ describe('KaasUpdateComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('GPU', () => {
+    beforeEach(() => {
+      const stateSvc = TestBed.inject(StateService);
+      stateSvc.organization.set({ id: 'org-1' } as unknown as Organization);
+      stateSvc.project.set({ id: 'proj-1' } as unknown as Project);
+      component.selectedAz.set('az-1');
+      component.loadKaaSCluser(product([node('pool1', [{ device: RTX_ID }]), node('pool2')]));
+      component.networks = [[{ order: 0, id: 'subnet-1' }], [{ order: 0, id: 'subnet-1' }]];
+    });
+
+    function sentPayload(): UpdateKaaS {
+      return kaasSvc.update.calls.mostRecent().args[4];
+    }
+
+    function dialogContent(): string {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (dialog.open.calls.mostRecent().args[1] as any).data.content;
+    }
+
+    it('should seed each group with its GPU class', () => {
+      expect(component.groups.at(0).get('gpu')?.value).toBe(RTX_ID);
+      expect(component.groups.at(1).get('gpu')?.value).toBe(NO_GPU);
+      expect(component.gpuChanged()).toBeFalse();
+    });
+
+    it('should send the GPU of every group, [] for none', async () => {
+      await component.update();
+
+      expect(sentPayload().spec.groups.map(g => g.gpu)).toEqual([[{ device: RTX_ID }], []]);
+      expect(dialogContent()).not.toContain('GPU');
+    });
+
+    it('should send [] and warn when a GPU is removed', async () => {
+      component.groups.at(0).patchValue({ gpu: NO_GPU });
+
+      expect(component.gpuChanged()).toBeTrue();
+      await component.update();
+
+      expect(sentPayload().spec.groups[0].gpu).toEqual([]);
+      expect(dialogContent()).toContain('replaces its workers');
+    });
+
+    it('should not warn for a new group with a GPU', () => {
+      component.addNewInstanceGroup();
+      component.groups.at(2).patchValue({ gpu: RTX_ID });
+
+      expect(component.gpuChanged()).toBeFalse();
+    });
   });
 });
