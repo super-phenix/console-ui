@@ -173,4 +173,33 @@ describe('InstanceStorageCreateComponent', () => {
     await setAz('az1');
     expect(snackbar.open).not.toHaveBeenCalled();
   });
+
+  describe('boot order', () => {
+    const existing = (eid: string) => ({ eid }) as never;
+
+    it('should emit doNotBoot for each disk', () => {
+      const emitted = spyOn(component.disksChange, 'emit');
+      component.diskList = [
+        { cdrom: false, doNotBoot: false, bus: 'virtio', diskExisting: existing('a') },
+        { cdrom: true, doNotBoot: true, bus: 'sata', diskExisting: existing('b') },
+      ];
+
+      component.updateOutput();
+
+      expect(emitted).toHaveBeenCalledWith([
+        { order: 0, cdrom: false, doNotBoot: false, bus: 'virtio', eid: 'a' },
+        { order: 1, cdrom: true, doNotBoot: true, bus: 'sata', eid: 'b' },
+      ]);
+    });
+
+    it('should make an added disk bootable', async () => {
+      await setAz('az1');
+      const emitted = spyOn(component.disksChange, 'emit');
+      component.diskSelected().setValue(existing('a'));
+
+      component.addItem();
+
+      expect(emitted).toHaveBeenCalledWith([jasmine.objectContaining({ eid: 'a', doNotBoot: false })]);
+    });
+  });
 });
