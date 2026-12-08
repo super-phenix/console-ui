@@ -127,6 +127,13 @@
                       CD-Rom
                     </mat-checkbox>
 
+                    <mat-checkbox
+                      class="d-flex"
+                      [checked]="disk.doNotBoot"
+                      (change)="disk.doNotBoot = $event.checked; updateOutput()">
+                      Do not boot
+                    </mat-checkbox>
+
                     <div class="d-flex align-items-center gap-2">
                       @if (!limited()) {
                         <button

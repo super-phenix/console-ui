@@ -380,6 +380,7 @@ describe('InstanceActions Utilities', () => {
         {
           order: 0,
           cdrom: false,
+          doNotBoot: false,
           bus: 'virtio',
           eid: 'pvc-root-volume',
         },
@@ -393,6 +394,29 @@ describe('InstanceActions Utilities', () => {
 
       expect(payload.sshKeys).toEqual(['ssh-key-1']);
       expect(payload.containerDisks).toEqual(['registry.spx/image:v1']);
+    });
+
+    it('should keep doNotBoot on disks without a boot order', () => {
+      const instance = withMemory('2Gi');
+      const spec = instance.vm!.spec!.template!.spec!;
+      spec.volumes = [
+        { name: 'boot', persistentVolumeClaim: { claimName: 'pvc-boot' } },
+        { name: 'data', persistentVolumeClaim: { claimName: 'pvc-data' } },
+      ] as never;
+      spec.domain.devices = {
+        disks: [
+          { name: 'boot', disk: { bus: 'sata' }, bootOrder: 1 },
+          { name: 'data', disk: { bus: 'sata' } },
+          { name: 'cloud-init', disk: { bus: 'virtio' } },
+        ],
+      } as never;
+
+      const payload = buildUpdatePayloadFromInstance(instance, updatedNetworks)!;
+
+      expect(payload.disks?.map(d => [d.eid, d.doNotBoot])).toEqual([
+        ['pvc-boot', false],
+        ['pvc-data', true],
+      ]);
     });
 
     it('should omit cloud-init when the stored one is empty', () => {

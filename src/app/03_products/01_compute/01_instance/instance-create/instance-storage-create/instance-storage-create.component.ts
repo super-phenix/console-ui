@@ -43,6 +43,7 @@ import { TextEditorDialog } from '@products/00_shared/dialogs/text-editor-dialog
 
 interface DiskItem {
   cdrom: boolean;
+  doNotBoot: boolean;
   bus?: string;
   diskExisting?: ProductDisk;
   diskToCreate?: CreateDisk;
@@ -290,7 +291,7 @@ export class InstanceStorageCreateComponent {
         this.initDisks()!.forEach(disk => {
           const product = this.disksProduct.value()?.find(v => v.eid === disk.eid);
           if (product) {
-            diskList.push({ cdrom: disk.cdrom, diskExisting: product, bus: disk.bus });
+            diskList.push({ cdrom: disk.cdrom, doNotBoot: !!disk.doNotBoot, diskExisting: product, bus: disk.bus });
           }
         });
         this.diskList = diskList;
@@ -377,6 +378,7 @@ export class InstanceStorageCreateComponent {
     if (this.diskSelected().value) {
       this.diskList.push({
         cdrom: false,
+        doNotBoot: false,
         bus: BUS_AUTO.value,
         diskExisting: this.diskSelected().getRawValue()! as ProductDisk,
       });
@@ -410,9 +412,9 @@ export class InstanceStorageCreateComponent {
     this.disksChange.emit(
       this.diskList.map<CreateInstanceDisk>((v, i) => {
         if (v.diskExisting) {
-          return { order: i, cdrom: v.cdrom, bus: v.bus, eid: v.diskExisting.eid };
+          return { order: i, cdrom: v.cdrom, doNotBoot: v.doNotBoot, bus: v.bus, eid: v.diskExisting.eid };
         } else {
-          return { order: i, cdrom: v.cdrom, bus: v.bus, disk: new CreateDisk(v.diskToCreate!) };
+          return { order: i, cdrom: v.cdrom, doNotBoot: v.doNotBoot, bus: v.bus, disk: new CreateDisk(v.diskToCreate!) };
         }
       })
     );
@@ -431,6 +433,7 @@ export class InstanceStorageCreateComponent {
         if (res) {
           this.diskList.push({
             cdrom: false,
+            doNotBoot: false,
             bus: BUS_AUTO.value,
             diskToCreate: res,
           });

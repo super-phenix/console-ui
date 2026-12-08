@@ -21,7 +21,7 @@ import {
   VM_TYPE_DEFAULT,
 } from '@products/00_shared/models/compute/instance/instance';
 import { RunStrategy } from '@products/00_shared/models/compute/instance/enums/run-strategy.enum';
-import { extractVolumeEID } from '@products/00_shared/models/compute/instance/utils';
+import { extractVolumeEID, isDoNotBoot } from '@products/00_shared/models/compute/instance/utils';
 import { AdvancedOptionsInput } from '@products/00_shared/models/compute/instance/advanced-options.model';
 import { CUSTOM_USER_LABEL_PREFIX, RESOURCE_LOCAL_ID_LABEL_KEY } from '@shared/models/consts';
 import { Router } from '@angular/router';
@@ -163,6 +163,7 @@ export function buildUpdatePayloadFromInstance(
         diskArr.push({
           order: counter,
           cdrom: !!d.cdrom,
+          doNotBoot: isDoNotBoot(d, diskList),
           bus: d.disk?.bus || BUS_AUTO.value,
           eid: volume ? extractVolumeEID(volume) : d.name,
         });

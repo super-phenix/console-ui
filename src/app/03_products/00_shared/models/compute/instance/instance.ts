@@ -155,6 +155,8 @@ export interface CreateInstanceNetwork {
 export interface CreateInstanceDisk {
   order: number;
   cdrom: boolean;
+  // The controller numbers the boot order of the other disks from their order.
+  doNotBoot?: boolean;
   eid?: string;
   disk?: CreateDisk;
   bus?: string;
