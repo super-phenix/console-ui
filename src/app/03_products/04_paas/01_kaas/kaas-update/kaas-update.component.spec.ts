@@ -14,7 +14,7 @@ import { KaasUpdateComponent } from './kaas-update.component';
 
 const RTX_ID = 'nvidia-rtx-pro-6000-bse';
 
-function node(name: string, gpu?: { device: string }[]): CreateKaasNodes {
+function node(name: string, gpu?: { device: string }[], networkInterfaceMultiqueue?: boolean): CreateKaasNodes {
   return {
     name,
     replicas: 1,
@@ -24,6 +24,7 @@ function node(name: string, gpu?: { device: string }[]): CreateKaasNodes {
     storageClass: 'default',
     subnets: [{ order: 0, id: 'subnet-1' }],
     gpu,
+    networkInterfaceMultiqueue,
   };
 }
 
@@ -133,6 +134,64 @@ describe('KaasUpdateComponent', () => {
       component.groups.at(2).patchValue({ gpu: RTX_ID });
 
       expect(component.gpuChanged()).toBeFalse();
+    });
+  });
+
+  describe('Network multiqueue', () => {
+    beforeEach(async () => {
+      await create();
+      const stateSvc = TestBed.inject(StateService);
+      stateSvc.organization.set({ id: 'org-1' } as unknown as Organization);
+      stateSvc.project.set({ id: 'proj-1' } as unknown as Project);
+      component.selectedAz.set('az-1');
+      component.loadKaaSCluser(product([node('pool1', undefined, true), node('pool2')]));
+      component.networks = [[{ order: 0, id: 'subnet-1' }], [{ order: 0, id: 'subnet-1' }]];
+    });
+
+    function sentPayload(): UpdateKaaS {
+      return kaasSvc.update.calls.mostRecent().args[4];
+    }
+
+    function dialogContent(): string {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (dialog.open.calls.mostRecent().args[1] as any).data.content;
+    }
+
+    it('should seed each group with its value, off when omitted', () => {
+      expect(component.groups.at(0).get('networkInterfaceMultiqueue')?.value).toBeTrue();
+      expect(component.groups.at(1).get('networkInterfaceMultiqueue')?.value).toBeFalse();
+      expect(component.multiqueueChanged()).toBeFalse();
+    });
+
+    it('should send the value of every group without a warning when unchanged', async () => {
+      await component.update();
+
+      expect(sentPayload().spec.groups.map(g => g.networkInterfaceMultiqueue)).toEqual([true, false]);
+      expect(dialogContent()).not.toContain('replaces its workers');
+    });
+
+    it('should warn when it is turned on for an existing group', async () => {
+      component.groups.at(1).patchValue({ networkInterfaceMultiqueue: true });
+
+      expect(component.multiqueueChanged()).toBeTrue();
+      await component.update();
+
+      expect(sentPayload().spec.groups[1].networkInterfaceMultiqueue).toBeTrue();
+      expect(dialogContent()).toContain('Changing the network multiqueue of a node group replaces its workers');
+    });
+
+    it('should name both changes when the GPU changes too', async () => {
+      component.groups.at(0).patchValue({ networkInterfaceMultiqueue: false, gpu: RTX_ID });
+      await component.update();
+
+      expect(dialogContent()).toContain('Changing the GPU or the network multiqueue of a node group');
+    });
+
+    it('should not warn for a new group with multiqueue', () => {
+      component.addNewInstanceGroup();
+      component.groups.at(2).patchValue({ networkInterfaceMultiqueue: true });
+
+      expect(component.multiqueueChanged()).toBeFalse();
     });
   });
 

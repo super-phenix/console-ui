@@ -333,6 +333,7 @@ export class KaasCreateComponent {
       storageClass: this.fb.nonNullable.control(storageClass, Validators.required),
       bootDiskSize: this.fb.nonNullable.control(bootDiskSize, Validators.required),
       gpu: this.fb.nonNullable.control<string>(NO_GPU),
+      networkInterfaceMultiqueue: this.fb.nonNullable.control(false),
     });
   }
 
@@ -357,6 +358,7 @@ export class KaasCreateComponent {
           storageClass: v.storageClass!,
           subnets: this.networks[i],
           gpu: v.gpu ? [{ device: v.gpu }] : undefined,
+          networkInterfaceMultiqueue: v.networkInterfaceMultiqueue || undefined,
         };
       });
 

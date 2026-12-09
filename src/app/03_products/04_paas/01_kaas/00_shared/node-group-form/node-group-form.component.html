@@ -145,6 +145,20 @@
           }
         </mat-form-field>
       </div>
+      <div class="d-flex align-items-center">
+        <mat-checkbox formControlName="networkInterfaceMultiqueue" data-testid="multiqueue-checkbox">
+          Network multiqueue
+        </mat-checkbox>
+        <button
+          type="button"
+          mat-icon-button
+          class="icon-btn--small"
+          matTooltip="One network queue per vCPU on the workers, for higher network throughput."
+          matTooltipPosition="right"
+          aria-label="Network multiqueue help">
+          <mat-icon>help</mat-icon>
+        </button>
+      </div>
     </div>
     <button mat-icon-button (click)="removeGroup.emit(index())"><mat-icon>delete</mat-icon></button>
   </div>
