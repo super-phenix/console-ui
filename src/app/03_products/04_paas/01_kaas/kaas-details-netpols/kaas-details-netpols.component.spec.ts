@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
@@ -10,7 +12,7 @@ describe('KaasDetailsNetpolsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [KaasDetailsNetpolsComponent],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(KaasDetailsNetpolsComponent);
