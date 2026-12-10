@@ -27,7 +27,7 @@
               {
                 "glob": "**/*",
                 "input": "public",
-                "ignore": ["local/**", "styles/theme-override.template.css"]
+                "ignore": ["local/**", "mock/**", "styles/theme-override.template.css"]
               }
             ],
             "styles": ["src/styles/static/xterm.css", "src/styles/styles.scss"],
@@ -66,11 +66,27 @@
                 {
                   "glob": "**/*",
                   "input": "public",
-                  "ignore": ["environment.js", "local/**", "styles/theme-override.template.css"]
+                  "ignore": ["environment.js", "local/**", "mock/**", "styles/theme-override.template.css"]
                 },
                 {
                   "glob": "environment.js",
                   "input": "public/local"
+                }
+              ]
+            },
+            "mock": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public",
+                  "ignore": ["environment.js", "local/**", "mock/**", "styles/theme-override.template.css"]
+                },
+                {
+                  "glob": "environment.js",
+                  "input": "public/mock"
                 }
               ]
             }
@@ -88,6 +104,9 @@
             },
             "local": {
               "buildTarget": "superphenix-console:build:local"
+            },
+            "mock": {
+              "buildTarget": "superphenix-console:build:mock"
             }
           },
           "defaultConfiguration": "development"
