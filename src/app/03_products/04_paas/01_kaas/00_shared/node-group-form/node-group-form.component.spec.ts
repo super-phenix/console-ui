@@ -17,6 +17,7 @@ function groupForm(gpu: string) {
     storageClass: new FormControl('default'),
     bootDiskSize: new FormControl(10),
     gpu: new FormControl(gpu),
+    networkInterfaceMultiqueue: new FormControl(false),
   });
 }
 
@@ -74,6 +75,27 @@ describe('NodeGroupFormComponent', () => {
       await setup(RTX.id, [RTX]);
 
       expect(component.gpuOptions()).toEqual([RTX]);
+    });
+  });
+
+  describe('Network multiqueue', () => {
+    function checkboxInput(): HTMLInputElement {
+      return fixture.nativeElement.querySelector('[data-testid="multiqueue-checkbox"] input');
+    }
+
+    it('should be unchecked by default', async () => {
+      await setup(NO_GPU, []);
+
+      expect(checkboxInput().checked).toBeFalse();
+    });
+
+    it('should set the control when checked', async () => {
+      await setup(NO_GPU, []);
+
+      checkboxInput().click();
+      await fixture.whenStable();
+
+      expect(component.formGroup().get('networkInterfaceMultiqueue')?.value).toBeTrue();
     });
   });
 });
