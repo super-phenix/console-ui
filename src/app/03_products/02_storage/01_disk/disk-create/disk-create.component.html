@@ -48,7 +48,6 @@
                     matInput
                     pattern="[0-9]+"
                     [min]="minStorageSize()"
-                    max="5000"
                     formControlName="storage" />
                   <span matSuffix class="pr-2">Gi</span>
                   @if (secondFormGroup.get('storage')?.hasError('required')) {
@@ -57,11 +56,6 @@
                   @if (secondFormGroup.get('storage')?.hasError('min')) {
                     <mat-error>
                       <span>The minimum value is {{ secondFormGroup.get('storage')?.getError('min').min }}.</span>
-                    </mat-error>
-                  }
-                  @if (secondFormGroup.get('storage')?.hasError('max')) {
-                    <mat-error>
-                      <span>The maximum value is {{ secondFormGroup.get('storage')?.getError('max').max }}.</span>
                     </mat-error>
                   }
                   @if (
