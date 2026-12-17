@@ -10,9 +10,9 @@ import { CreateDBaaS, DBaaSCredentials, UpdateDBaaS, UpdateDBaaSProduct } from '
 export class DBaaSService extends BaseService<ProductDBaaS, CreateDBaaS> {
   override ENDPOINT = '/dbaas';
 
-  getPostgresVersions(orgaId: string, projectId: string) {
+  getPostgresVersions(orgaId: string, projectId: string, az: string) {
     return this.http
-      .get<string[]>(`${this.getPath(orgaId, projectId)}/postgres-versions`)
+      .get<string[]>(`${this.getPath(orgaId, projectId, az)}/postgres-versions`)
       .pipe(productOnceHandler(this.snackbar));
   }
 

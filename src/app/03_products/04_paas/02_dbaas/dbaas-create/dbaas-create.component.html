@@ -30,11 +30,15 @@
                   <mat-form-field class="info-card__item">
                     <mat-label>Version</mat-label>
                     <mat-select spxAutoSelect formControlName="version">
-                      @let versionList = versions.hasValue() ? versions.value() : [];
-                      @for (version of versionList; track version) {
+                      @for (version of versions.value(); track version) {
                         <mat-option [value]="version">{{ version }}</mat-option>
                       }
                     </mat-select>
+                    @if (!selectedAz()) {
+                      <mat-hint>Select an availability zone first.</mat-hint>
+                    } @else if (!versions.isLoading() && versions.value().length === 0) {
+                      <mat-hint>No PostgreSQL version is available for this availability zone.</mat-hint>
+                    }
                     @if (generalFormGroup.controls.version.hasError('required')) {
                       <mat-error>This field is required.</mat-error>
                     }

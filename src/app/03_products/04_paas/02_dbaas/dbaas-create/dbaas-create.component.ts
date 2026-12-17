@@ -105,14 +105,17 @@ export class DBaaSCreateComponent {
   });
 
   versions = rxResource({
-    params: () => [this.stateSvc.organization(), this.stateSvc.project()],
+    params: () => [this.stateSvc.organization(), this.stateSvc.project(), this.selectedAz()],
     stream: () => {
-      if (this.stateSvc.organization()?.id && this.stateSvc.project()?.id) {
-        return this.dbaasSvc.getPostgresVersions(this.stateSvc.organization()!.id, this.stateSvc.project()!.id);
+      if (this.stateSvc.organization()?.id && this.stateSvc.project()?.id && this.selectedAz()) {
+        return this.dbaasSvc
+          .getPostgresVersions(this.stateSvc.organization()!.id, this.stateSvc.project()!.id, this.selectedAz()!)
+          .pipe(catchError(() => of<string[]>([])));
       } else {
-        return of([]);
+        return of<string[]>([]);
       }
     },
+    defaultValue: [],
   });
 
   storageClassList = rxResource({
@@ -154,12 +157,12 @@ export class DBaaSCreateComponent {
   });
 
   constructor() {
-    // The API lists versions newest first
+    // Select the first version of the AZ, or clear a version the new AZ doesn't list.
     effect(() => {
-      const versions = this.versions.hasValue() ? this.versions.value() : [];
-      if (versions.length && !this.generalFormGroup.controls.version.value) {
-        this.generalFormGroup.controls.version.setValue(versions[0]);
+      if (this.versions.isLoading()) {
+        return;
       }
+      this.generalFormGroup.controls.version.setValue(this.versions.value()[0] ?? '');
     });
 
     // Storage classes and subnets are per AZ: reset the choice when the AZ changes

@@ -32,7 +32,7 @@ import { ConfirmDialog } from '@shared/dialogs/confirm-dialog/confirm-dialog.com
 import { PermissionsEnum } from '@shared/models/permissions/permission.enum';
 import { PermissionService } from '@shared/services/permission.service';
 import { StateService } from '@shared/services/state.service';
-import { EMPTY, firstValueFrom, of } from 'rxjs';
+import { catchError, EMPTY, firstValueFrom, of } from 'rxjs';
 import { DBaaSTopologyComponent } from '../00_shared/dbaas-topology/dbaas-topology.component';
 
 @Component({
@@ -94,12 +94,14 @@ export class DBaaSUpdateComponent {
   instances = toSignal(this.formGroup.controls.instances.valueChanges, { initialValue: DBAAS_DEFAULT_INSTANCES });
 
   versions = rxResource({
-    params: () => [this.stateSvc.organization(), this.stateSvc.project()],
+    params: () => [this.stateSvc.organization(), this.stateSvc.project(), this.selectedAz()],
     stream: () => {
-      if (this.stateSvc.organization()?.id && this.stateSvc.project()?.id) {
-        return this.dbaasSvc.getPostgresVersions(this.stateSvc.organization()!.id, this.stateSvc.project()!.id);
+      if (this.stateSvc.organization()?.id && this.stateSvc.project()?.id && this.selectedAz()) {
+        return this.dbaasSvc
+          .getPostgresVersions(this.stateSvc.organization()!.id, this.stateSvc.project()!.id, this.selectedAz())
+          .pipe(catchError(() => of<string[]>([])));
       } else {
-        return of([]);
+        return of<string[]>([]);
       }
     },
     defaultValue: [],
