@@ -346,6 +346,7 @@ export const CATALOG: Record<string, unknown> = {
     { id: 'virtio-win', name: 'VirtIO drivers (Windows)', description: 'Windows guest drivers', preferences: ['windows'] },
   ],
   'kube-versions': ['v1.35.5', 'v1.34.8', 'v1.33.11'],
+  's3-config': { storageClasses: ['standard', 'archive'], maxBucketSize: '1Ti', maxBucketObjects: 1000000 },
 };
 
 export const VM_PREFERENCE = {

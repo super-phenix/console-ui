@@ -46,11 +46,33 @@
                   @if (secondFormGroup.get('storageClass')?.hasError('required')) {
                     <mat-error>This field is required</mat-error>
                   }
-                  @if (s3Config() && s3Config()!.storageClasses.length === 0) {
+                  @if (s3Config() && !s3Config()!.storageClasses?.length) {
                     <mat-hint>
                       <span> <i> Object storage is not available in this availability zone. </i> </span>
                     </mat-hint>
                   }
+                </mat-form-field>
+
+                <mat-form-field class="info-card__item">
+                  <mat-label>Bucket name prefix</mat-label>
+                  <input
+                    matInput
+                    formControlName="nameOverride"
+                    [maxlength]="NAME_OVERRIDE_MAX_LENGTH"
+                    placeholder="my-bucket" />
+                  @if (secondFormGroup.get('nameOverride')?.hasError('pattern')) {
+                    <mat-error>
+                      Only lowercase letters, digits and hyphens, starting with a letter or digit.
+                    </mat-error>
+                  }
+                  @if (secondFormGroup.get('nameOverride')?.hasError('maxlength')) {
+                    <mat-error>At most {{ NAME_OVERRIDE_MAX_LENGTH }} characters.</mat-error>
+                  }
+                  <mat-hint>
+                    Optional. The bucket will be named "{{
+                      secondFormGroup.controls.nameOverride.value || 'prefix'
+                    }}-&lt;uuid&gt;" instead of its ID. Cannot be changed later.
+                  </mat-hint>
                 </mat-form-field>
               </div>
             </div>
