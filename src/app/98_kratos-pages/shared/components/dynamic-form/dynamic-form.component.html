@@ -52,11 +52,23 @@
                   <mat-label>{{ i18n.getTranslation('ui', 'password_confirmation') }}</mat-label>
                   <input
                     matInput
-                    type="password"
+                    [type]="confirmationRevealed() ? 'text' : 'password'"
                     autocomplete="new-password"
                     required
                     [formControl]="passwordConfirmation"
                     (input)="passwordMismatch.set(false)" />
+                  <button
+                    matIconButton
+                    matSuffix
+                    class="password-reveal"
+                    type="button"
+                    [attr.aria-label]="
+                      i18n.getTranslation('ui', confirmationRevealed() ? 'hide_password' : 'show_password')
+                    "
+                    [attr.aria-pressed]="confirmationRevealed()"
+                    (click)="confirmationRevealed.set(!confirmationRevealed())">
+                    <mat-icon>{{ confirmationRevealed() ? 'visibility_off' : 'visibility' }}</mat-icon>
+                  </button>
                   @if (passwordMismatch()) {
                     <mat-hint>
                       <span class="color-error" role="alert">{{ i18n.getTranslation('ui', 'password_mismatch') }}</span>

@@ -68,6 +68,8 @@
     "connect": "Se connecter",
     "password_confirmation": "Confirmer le mot de passe",
     "password_mismatch": "Les mots de passe ne correspondent pas.",
+    "show_password": "Afficher le mot de passe",
+    "hide_password": "Masquer le mot de passe",
     "second_factor_title": "Vérification en deux étapes",
     "second_factor_unavailable": "Aucun de vos seconds facteurs n'est disponible. Contactez votre administrateur.",
     "different_account": "Utiliser un autre compte",

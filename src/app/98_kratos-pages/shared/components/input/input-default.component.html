@@ -32,12 +32,24 @@
 
         <input
           matInput
-          [type]="attributes.type"
+          [type]="attributes.type === 'password' && revealed() ? 'text' : attributes.type"
           [attr.autocomplete]="attributes.autocomplete"
           [value]="attributes.value ? attributes.value : ''"
           [required]="attributes.required === true"
           [name]="attributes.name"
           [formControlName]="attributes.name" />
+        @if (attributes.type === 'password') {
+          <button
+            matIconButton
+            matSuffix
+            class="password-reveal"
+            type="button"
+            [attr.aria-label]="i18n.getTranslation('ui', revealed() ? 'hide_password' : 'show_password')"
+            [attr.aria-pressed]="revealed()"
+            (click)="revealed.set(!revealed())">
+            <mat-icon>{{ revealed() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        }
         @for (msg of messages; track $index) {
           <mat-hint>
             <span class="color-error" spxI18n [id]="msg.id" [group]="msg.type" [context]="msg.context">{{

@@ -68,6 +68,8 @@
     "connect": "Sign in",
     "password_confirmation": "Confirm password",
     "password_mismatch": "The passwords don't match.",
+    "show_password": "Show password",
+    "hide_password": "Hide password",
     "second_factor_title": "Two-step verification",
     "second_factor_unavailable": "None of your second factors is available. Contact your administrator.",
     "different_account": "Use a different account",

@@ -6,6 +6,8 @@ import { LoginFlow, RecoveryFlow, RegistrationFlow, SettingsFlow, UiNode, Verifi
 import { InputComponent } from '@kratos-pages/shared/components/input/input.component';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 
 interface FormGroupNodes {
   name: string;
@@ -26,7 +28,15 @@ const groupRank = (name: string) => {
 
 @Component({
   selector: 'spx-auth-dynamic-form',
-  imports: [ReactiveFormsModule, InputComponent, I18nDirective, MatFormFieldModule, MatInputModule],
+  imports: [
+    ReactiveFormsModule,
+    InputComponent,
+    I18nDirective,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatIconModule,
+  ],
   templateUrl: './dynamic-form.component.html',
   styleUrl: './dynamic-form.component.scss',
 })
@@ -38,6 +48,7 @@ export class DynamicFormComponent {
   protected i18n = inject(I18nService);
   protected passwordConfirmation = new FormControl('');
   protected passwordMismatch = signal(false);
+  protected confirmationRevealed = signal(false);
 
   /**
    * Determine if the form send automaticly or transmit the event
