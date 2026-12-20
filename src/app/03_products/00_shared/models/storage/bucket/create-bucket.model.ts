@@ -1,3 +1,8 @@
+// The provisioner appends "-<uuid>" (37 chars) to the prefix; S3 names are capped at 63.
+export const BUCKET_NAME_OVERRIDE_MAX_LENGTH = 26;
+// S3 naming rules, without dots.
+export const BUCKET_NAME_OVERRIDE_REGEX = /^[a-z0-9][a-z0-9-]*$/;
+
 export interface BucketConfig {
   maxObjects?: number;
   maxSize?: string;
@@ -16,6 +21,7 @@ export class CreateBucket {
   general!: {
     productName: string;
     storageClass: string;
+    nameOverride?: string;
     config: BucketConfig;
   };
 }

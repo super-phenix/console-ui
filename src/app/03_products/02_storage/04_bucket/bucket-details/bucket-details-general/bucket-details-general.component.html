@@ -19,6 +19,9 @@
       @if (bucket().bucket?.name) {
         <spx-span-copy class="product-details__card-line" key="Bucket name" [value]="bucket().bucket?.name" />
       }
+      @if (bucket().bucket?.nameOverride) {
+        <spx-span-copy class="product-details__card-line" key="Name prefix" [value]="bucket().bucket?.nameOverride" />
+      }
       @if (bucket().bucket?.endpoint) {
         <spx-span-copy class="product-details__card-line" key="Endpoint" [value]="bucket().bucket?.endpoint" />
       }

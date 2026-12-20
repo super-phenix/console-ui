@@ -1,6 +1,13 @@
 import { TitleCasePipe } from '@angular/common';
 import { Component, effect, inject, signal } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +19,12 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { ActivatedRoute, Router } from '@angular/router';
 import { StepGeneralComponent } from '@products/00_shared/components/forms-step/step-general/step-general.component';
 import { S3Config } from '@products/00_shared/models/storage/bucket/bucket.model';
-import { BucketConfig, CreateBucket } from '@products/00_shared/models/storage/bucket/create-bucket.model';
+import {
+  BUCKET_NAME_OVERRIDE_MAX_LENGTH,
+  BUCKET_NAME_OVERRIDE_REGEX,
+  BucketConfig,
+  CreateBucket,
+} from '@products/00_shared/models/storage/bucket/create-bucket.model';
 import { BucketService } from '@products/00_shared/services/bucket.service';
 import { BINARY_UNITS, BinaryUnit, parseQuantityToBytes } from '@products/00_shared/utils/quantity';
 import { ContentHeaderComponent } from '@shared/components/content-header/content-header.component';
@@ -49,6 +61,7 @@ export class BucketCreateComponent {
   private fb = inject(FormBuilder);
 
   readonly BINARY_UNITS = BINARY_UNITS;
+  readonly NAME_OVERRIDE_MAX_LENGTH = BUCKET_NAME_OVERRIDE_MAX_LENGTH;
 
   s3Config = signal<S3Config | undefined>(undefined);
   selectedAz = signal<string | null>(null);
@@ -62,6 +75,10 @@ export class BucketCreateComponent {
   secondFormGroup = this.fb.nonNullable.group(
     {
       storageClass: this.fb.nonNullable.control<string | undefined>(undefined, [Validators.required]),
+      nameOverride: this.fb.nonNullable.control('', [
+        Validators.maxLength(BUCKET_NAME_OVERRIDE_MAX_LENGTH),
+        Validators.pattern(BUCKET_NAME_OVERRIDE_REGEX),
+      ]),
       maxObjects: this.fb.control<number | null>(null, [Validators.min(1)]),
       maxSizeValue: this.fb.control<number | null>(null, [Validators.min(1)]),
       maxSizeUnit: this.fb.nonNullable.control<BinaryUnit>('Gi'),
@@ -89,7 +106,10 @@ export class BucketCreateComponent {
     this.s3Config.set(s3Config || undefined);
 
     const maxObjectsCtrl = this.secondFormGroup.get('maxObjects');
-    maxObjectsCtrl?.setValidators([Validators.min(1), ...(s3Config ? [Validators.max(s3Config.maxBucketObjects)] : [])]);
+    maxObjectsCtrl?.setValidators([
+      Validators.min(1),
+      ...(s3Config ? [Validators.max(s3Config.maxBucketObjects)] : []),
+    ]);
     maxObjectsCtrl?.updateValueAndValidity();
     this.secondFormGroup.updateValueAndValidity();
   }
@@ -134,6 +154,7 @@ export class BucketCreateComponent {
       general: {
         productName: firstValues.productName!,
         storageClass: secondValues.storageClass!,
+        nameOverride: secondValues.nameOverride || undefined,
         config: this.buildConfig(),
       },
     });
