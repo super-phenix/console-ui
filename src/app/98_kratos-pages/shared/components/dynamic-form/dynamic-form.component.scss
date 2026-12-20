@@ -131,3 +131,8 @@
     }
   }
 }
+
+// The confirmation field has its own reveal button: hide Edge's.
+input::-ms-reveal {
+  display: none;
+}

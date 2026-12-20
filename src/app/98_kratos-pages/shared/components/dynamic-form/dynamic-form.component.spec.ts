@@ -27,8 +27,11 @@ describe('DynamicFormComponent', () => {
     return Array.from(fixture.nativeElement.querySelectorAll('form'));
   }
 
+  // Leaves out the password reveal buttons, which are not part of the submitted form.
   const names = (form: HTMLFormElement) =>
-    Array.from(form.querySelectorAll('input, button')).map(element => element.getAttribute('name'));
+    Array.from(form.querySelectorAll('input, button:not(.password-reveal)')).map(element =>
+      element.getAttribute('name')
+    );
 
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [DynamicFormComponent] });
@@ -116,7 +119,10 @@ describe('DynamicFormComponent', () => {
       const field = form.querySelector<HTMLInputElement>('input:not([name])') as HTMLInputElement;
       field.value = confirmation;
       field.dispatchEvent(new Event('input'));
-      const event = new SubmitEvent('submit', { cancelable: true, submitter: form.querySelector('button') });
+      const event = new SubmitEvent('submit', {
+        cancelable: true,
+        submitter: form.querySelector('button[type="submit"]'),
+      });
       form.dispatchEvent(event);
       fixture.detectChanges();
       return event;
@@ -138,6 +144,27 @@ describe('DynamicFormComponent', () => {
 
     it('should let the submit through when the passwords match', () => {
       expect(submit('same', 'same').defaultPrevented).toBeFalse();
+    });
+
+    it('should reveal each password field with its own button', () => {
+      const [form] = render(nodes);
+      const [password, confirmation] = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="password"]'));
+      const [revealPassword, revealConfirmation] = Array.from(
+        form.querySelectorAll<HTMLButtonElement>('button.password-reveal')
+      );
+
+      revealConfirmation.click();
+      fixture.detectChanges();
+
+      expect(password.type).toBe('password');
+      expect(confirmation.type).toBe('text');
+
+      revealPassword.click();
+      revealConfirmation.click();
+      fixture.detectChanges();
+
+      expect(password.type).toBe('text');
+      expect(confirmation.type).toBe('password');
     });
 
     it('should not add the field to other flows', () => {

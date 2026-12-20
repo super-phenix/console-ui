@@ -103,3 +103,31 @@
     );
   }
 }
+
+// Show/hide password button in a form field suffix (auth pages).
+.password-reveal {
+  @include mat.icon-button-overrides(
+    (
+      icon-size: 20px,
+      state-layer-size: 32px,
+      touch-target-size: 32px,
+    )
+  );
+  // Same gap to the right edge as to the top and bottom of the 56px field.
+  margin-inline-end: 12px;
+  transition: opacity 150ms ease;
+
+  // mat-icon keeps its own 24px box otherwise, which pushes the glyph off-center.
+  .mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+// Only on devices that can hover: touch screens keep it visible. Focus keeps it reachable from the keyboard.
+@media (hover: hover) {
+  .mat-mdc-form-field:not(:hover, :focus-within) .password-reveal {
+    opacity: 0;
+  }
+}

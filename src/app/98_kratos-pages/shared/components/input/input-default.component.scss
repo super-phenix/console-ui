@@ -1,0 +1,4 @@
+// The console has its own reveal button: hide Edge's, which disappears once the field loses focus.
+input::-ms-reveal {
+  display: none;
+}
