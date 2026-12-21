@@ -11,16 +11,22 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ComputeSizeFieldComponent } from '@products/00_shared/components/compute-size-field/compute-size-field.component';
+import { MemorySizeFieldComponent } from '@products/00_shared/components/memory-size-field/memory-size-field.component';
+import {
+  CPU_SIZE,
+  CPU_VALIDATORS,
+  MEMORY_VALIDATORS,
+  MemoryValue,
+} from '@products/00_shared/models/compute/instance/instance';
 import { StepGeneralComponent } from '@products/00_shared/components/forms-step/step-general/step-general.component';
 import {
   CreateDBaaS,
-  DBAAS_CPU_LIST,
   DBAAS_DEFAULT_CPU,
   DBAAS_DEFAULT_INSTANCES,
   DBAAS_DEFAULT_MEMORY,
   DBAAS_DEFAULT_STORAGE,
   DBAAS_MAX_INSTANCES,
-  DBAAS_MEMORY_LIST,
   DBAAS_MIN_INSTANCES,
 } from '@products/00_shared/models/paas/dbaas/dbaas.model';
 import { DBaaSService } from '@products/00_shared/services/dbaas.service';
@@ -51,6 +57,8 @@ import { virtualIpValidator } from '../00_shared/dbaas-validators';
     AutoSelectDirective,
     ContentHeaderComponent,
     StepGeneralComponent,
+    ComputeSizeFieldComponent,
+    MemorySizeFieldComponent,
     DBaaSTopologyComponent,
   ],
   templateUrl: './dbaas-create.component.html',
@@ -64,8 +72,7 @@ export class DBaaSCreateComponent {
   private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
 
-  readonly CPU_LIST = DBAAS_CPU_LIST;
-  readonly MEMORY_LIST = DBAAS_MEMORY_LIST;
+  readonly CpuSize = CPU_SIZE;
   readonly INSTANCE_LIST = Array.from(
     { length: DBAAS_MAX_INSTANCES - DBAAS_MIN_INSTANCES + 1 },
     (_, i) => DBAAS_MIN_INSTANCES + i
@@ -87,8 +94,8 @@ export class DBaaSCreateComponent {
       Validators.min(DBAAS_MIN_INSTANCES),
       Validators.max(DBAAS_MAX_INSTANCES),
     ]),
-    cpu: this.fb.nonNullable.control<number>(DBAAS_DEFAULT_CPU, Validators.required),
-    memory: this.fb.nonNullable.control<number>(DBAAS_DEFAULT_MEMORY, Validators.required),
+    cpu: this.fb.nonNullable.control<number>(DBAAS_DEFAULT_CPU, CPU_VALIDATORS),
+    memory: this.fb.nonNullable.control<MemoryValue>(DBAAS_DEFAULT_MEMORY, MEMORY_VALIDATORS),
     storage: this.fb.nonNullable.control(DBAAS_DEFAULT_STORAGE, [Validators.required, Validators.min(1)]),
     storageClass: this.fb.nonNullable.control('', Validators.required),
   });

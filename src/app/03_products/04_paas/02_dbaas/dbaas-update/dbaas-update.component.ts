@@ -13,12 +13,18 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatStepperModule } from '@angular/material/stepper';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ComputeSizeFieldComponent } from '@products/00_shared/components/compute-size-field/compute-size-field.component';
+import { MemorySizeFieldComponent } from '@products/00_shared/components/memory-size-field/memory-size-field.component';
+import {
+  CPU_SIZE,
+  CPU_VALIDATORS,
+  MEMORY_VALIDATORS,
+  MemoryValue,
+} from '@products/00_shared/models/compute/instance/instance';
 import { StepGeneralComponent } from '@products/00_shared/components/forms-step/step-general/step-general.component';
 import {
-  DBAAS_CPU_LIST,
   DBAAS_DEFAULT_INSTANCES,
   DBAAS_MAX_INSTANCES,
-  DBAAS_MEMORY_LIST,
   DBAAS_MIN_INSTANCES,
   postgresMajor,
   UpdateDBaaS,
@@ -26,6 +32,7 @@ import {
 } from '@products/00_shared/models/paas/dbaas/dbaas.model';
 import { DBaaSService } from '@products/00_shared/services/dbaas.service';
 import { SubnetService } from '@products/00_shared/services/subnet.service';
+import { parseQuantityToBytes } from '@products/00_shared/utils/quantity';
 import { ContentHeaderComponent } from '@shared/components/content-header/content-header.component';
 import { SpanCopyComponent } from '@shared/components/span-copy/span-copy.component';
 import { ConfirmDialog } from '@shared/dialogs/confirm-dialog/confirm-dialog.component';
@@ -50,6 +57,8 @@ import { DBaaSTopologyComponent } from '../00_shared/dbaas-topology/dbaas-topolo
     MatProgressSpinnerModule,
     ContentHeaderComponent,
     StepGeneralComponent,
+    ComputeSizeFieldComponent,
+    MemorySizeFieldComponent,
     SpanCopyComponent,
     DBaaSTopologyComponent,
   ],
@@ -64,8 +73,7 @@ export class DBaaSUpdateComponent {
   private readonly dialog = inject(MatDialog);
   private fb = inject(FormBuilder);
 
-  readonly CPU_LIST = DBAAS_CPU_LIST;
-  readonly MEMORY_LIST = DBAAS_MEMORY_LIST;
+  readonly CpuSize = CPU_SIZE;
   readonly INSTANCE_LIST = Array.from(
     { length: DBAAS_MAX_INSTANCES - DBAAS_MIN_INSTANCES + 1 },
     (_, i) => DBAAS_MIN_INSTANCES + i
@@ -85,8 +93,8 @@ export class DBaaSUpdateComponent {
       Validators.min(DBAAS_MIN_INSTANCES),
       Validators.max(DBAAS_MAX_INSTANCES),
     ]),
-    cpu: this.fb.nonNullable.control<number>(1, Validators.required),
-    memory: this.fb.nonNullable.control<number>(1, Validators.required),
+    cpu: this.fb.nonNullable.control<number>(1, CPU_VALIDATORS),
+    memory: this.fb.nonNullable.control<MemoryValue>('', MEMORY_VALIDATORS),
     storage: this.fb.nonNullable.control(1, [Validators.required, Validators.min(1)]),
     externalAccess: this.fb.nonNullable.control(false),
   });
@@ -186,9 +194,9 @@ export class DBaaSUpdateComponent {
 
     const values = this.formGroup.getRawValue();
     // Only these fields roll the instances
-    const restarts = (['version', 'instances', 'cpu', 'memory', 'storage'] as const).some(
-      key => values[key] !== app.spec[key]
-    );
+    const restarts =
+      (['version', 'instances', 'cpu', 'storage'] as const).some(key => values[key] !== app.spec[key]) ||
+      parseQuantityToBytes(values.memory) !== parseQuantityToBytes(app.spec.memory);
     const ref = this.dialog.open(ConfirmDialog, {
       data: {
         title: `Update database`,

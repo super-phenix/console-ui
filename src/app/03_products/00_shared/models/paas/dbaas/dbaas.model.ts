@@ -1,16 +1,12 @@
 import { Condition } from '../../common.model';
+import { CpuValue, MemoryValue } from '../../compute/instance/instance';
 import { Product } from '../../product.model';
 
-// Sizing options accepted by the API (argo-app/dbaas/consts.go), not display labels.
-export const DBAAS_CPU_LIST = [1, 2, 4, 8, 16] as const;
-export type DBaaSCpu = (typeof DBAAS_CPU_LIST)[number];
-export const DBAAS_MEMORY_LIST = [1, 2, 4, 8, 16, 32, 64] as const;
-export type DBaaSMemory = (typeof DBAAS_MEMORY_LIST)[number];
 export const DBAAS_MIN_INSTANCES = 1;
 export const DBAAS_MAX_INSTANCES = 5;
 
-export const DBAAS_DEFAULT_CPU: DBaaSCpu = 1;
-export const DBAAS_DEFAULT_MEMORY: DBaaSMemory = 2;
+export const DBAAS_DEFAULT_CPU: CpuValue = 1;
+export const DBAAS_DEFAULT_MEMORY: MemoryValue = '2Gi';
 export const DBAAS_DEFAULT_INSTANCES = 1;
 export const DBAAS_DEFAULT_STORAGE = 10;
 
@@ -77,8 +73,8 @@ export interface PostgresCluster {
 export interface DBaaSSpec {
   version: string;
   instances: number;
-  cpu: number;
-  memory: number;
+  cpu: CpuValue;
+  memory: MemoryValue;
   storage: number;
   storageClass: string;
   subnetEId: string;

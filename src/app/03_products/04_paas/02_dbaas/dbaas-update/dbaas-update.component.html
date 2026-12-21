@@ -81,23 +81,15 @@
                 </div>
                 <div class="info-card__content info-card__content--multi-block">
                   <div class="info-card__block">
-                    <mat-form-field class="info-card__item">
-                      <mat-label>vCPU</mat-label>
-                      <mat-select formControlName="cpu">
-                        @for (cpu of CPU_LIST; track cpu) {
-                          <mat-option [value]="cpu">{{ cpu }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-
-                    <mat-form-field class="info-card__item">
-                      <mat-label>Memory</mat-label>
-                      <mat-select formControlName="memory">
-                        @for (memory of MEMORY_LIST; track memory) {
-                          <mat-option [value]="memory">{{ memory }} GiB</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
+                    <spx-compute-size-field
+                      class="info-card__item"
+                      label="vCPU"
+                      [control]="formGroup.controls.cpu"
+                      [size]="CpuSize" />
+                    <spx-memory-size-field
+                      class="info-card__item"
+                      label="Memory"
+                      [control]="formGroup.controls.memory" />
                   </div>
 
                   <div class="info-card__block">
