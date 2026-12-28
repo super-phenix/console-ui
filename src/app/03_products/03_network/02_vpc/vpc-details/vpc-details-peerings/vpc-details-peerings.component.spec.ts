@@ -46,7 +46,8 @@ describe('VpcDetailsPeeringsComponent', () => {
   it('should show the name, status and next hop of an internal peer, with a link to it', async () => {
     await render([internal]);
     expect(listPeeringCandidates).toHaveBeenCalledOnceWith('org', 'project', 'par1', 'spx-self');
-    expect(element().textContent).toContain('peer-name');
+    expect(element().querySelector('mat-cell.mat-column-id')?.textContent).toContain('spx-peer');
+    expect(element().querySelector('mat-cell.mat-column-name')?.textContent?.trim()).toBe('peer-name');
     expect(element().textContent).toContain('169.254.5.2');
     expect(element().querySelector('.status-chip--ready')?.textContent).toContain('Established');
     expect(element().querySelector('a')?.getAttribute('href')).toBe('/products/network/vpc/details/par1/spx-peer');
