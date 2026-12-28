@@ -173,7 +173,7 @@
             @if (vpc) {
               <span class="product-details__card-line"><strong>Name: </strong>{{ vpc?.productName }}</span>
             }
-            <spx-span-copy class="product-details__card-line" key="Effective ID" [value]="subnet.subnet?.spec?.vpc" />
+            <spx-span-copy class="product-details__card-line" key="ID" [value]="subnet.subnet?.spec?.vpc" />
           </div>
         }
 

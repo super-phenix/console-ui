@@ -5,8 +5,10 @@ import { readFileSync } from 'node:fs';
 import {
   AZS, EVENT_TYPES, GROUPS, ORGANIZATIONS, PERMISSION_SETS, USER, auditEvents,
 } from './fixtures.ts';
-import type { Product, ProductInstance } from '../../src/app/03_products/00_shared/models/product.model.ts';
-import { CATALOG, VM_PREFERENCE, seedProducts } from './products.ts';
+import type { UpdateVPC } from '../../src/app/03_products/00_shared/models/network/vpc/create-vpc.model.ts';
+import type { PeeringInput } from '../../src/app/03_products/00_shared/models/network/vpc/vpc.model.ts';
+import type { Product, ProductInstance, ProductVPC } from '../../src/app/03_products/00_shared/models/product.model.ts';
+import { CATALOG, VM_PREFERENCE, savedPeering, seedProducts } from './products.ts';
 
 const PORT = Number(process.env.MOCK_PORT ?? 8080);
 const UI_ORIGIN = process.env.MOCK_UI_ORIGIN ?? 'http://localhost:4200';
@@ -316,11 +318,13 @@ function product(res: ServerResponse, method: string, url: URL, r: string[], bod
   if (tail.length === 1) {
     if (!item) return send(res, 404, { message: 'not found' });
     if (method === 'DELETE') { store.splice(store.indexOf(item), 1); return send(res, 200, {}); }
+    if (method === 'POST' && type === 'vpc') { updateVpc(store, item, body); return send(res, 200, { eid: item.eid }); }
     return send(res, 200, item);
   }
   // Sub-resources and actions
   const action = tail.slice(1).join('/');
   if (action === 'advanced-options') return send(res, 200, { blocks: [] });
+  if (type === 'vpc' && action === 'peering/candidates') return send(res, 200, peeringCandidates(store, item));
   if (action === 'has-eip') return send(res, 200, { hasEIP: type === 'subnet' && item?.productName === 'subnet-web' });
   if (type === 'kaas' && (action === 'instances' || action === 'netpols')) {
     return send(res, 200, []); // cluster members are not mocked
@@ -329,6 +333,38 @@ function product(res: ServerResponse, method: string, url: URL, r: string[], bod
     setVmPower(item, action);
   }
   return send(res, 200, {}); // other actions: clone, restore, ...
+}
+
+// VPCs of the same AZ that the VPC can peer with
+function peeringCandidates(store: ProductVPC[], item: ProductVPC | undefined) {
+  const declares = (from: ProductVPC, to?: ProductVPC) => !!from.vpc?.spec.peerings?.some(p => p.vpc === to?.eid);
+  return store.filter(x => item && x !== item && x.codeAZ === item.codeAZ).map(x => ({
+    eid: x.eid, id: x.id, productName: x.productName, gitops: x.gitops, peered: declares(item!, x),
+    declaresPeering: declares(x, item), reciprocalAllowed: !declares(x, item) && x.gitops !== 'true',
+  }));
+}
+
+function updateVpc(store: ProductVPC[], item: ProductVPC, body: UpdateVPC) {
+  item.productName = body.general.productName;
+  const spec = item.vpc?.spec;
+  if (!spec) return;
+  if (body.staticRoutes) spec.staticRoutes = body.staticRoutes;
+  spec.peerings = body.peerings?.map((input, i) => {
+    const kept = spec.peerings?.find(p => p.vpc === input.vpc && !input.range && !input.localConnectIP && !input.reciprocal);
+    if (kept) return kept;
+    const peer = store.find(x => x.eid === input.vpc);
+    const saved = savedPeering(item.eid, input, i, peer);
+    if (input.reciprocal && peer?.vpc) {
+      const { type, range, localConnectIP, remoteConnectIP } = input;
+      const mirror: PeeringInput = {
+        type, vpc: item.eid, reciprocal: true, range,
+        localConnectIP: localConnectIP && `${remoteConnectIP}/${localConnectIP.split('/')[1]}`,
+        remoteConnectIP: localConnectIP?.split('/')[0],
+      };
+      (peer.vpc.spec.peerings ??= []).push(savedPeering(peer.eid, mirror, i, item));
+    }
+    return saved;
+  }) ?? spec.peerings;
 }
 
 // Catalog / lookup endpoints: /{az}/{project}/{name}[/...] and /{project}/kube-versions

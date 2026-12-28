@@ -17,22 +17,40 @@
             <spx-step-general [formGroup]="firstFormGroup" [showAz]="false"></spx-step-general>
 
             <div class="product-create__step-buttons product-create__step-buttons--justify-end">
-              @if (canProjectSubnetRead()) {
+              @if (canProjectVPCRead() || canProjectSubnetRead()) {
                 <button matButton="filled" matStepperNext>Next</button>
               } @else {
-                <button
-                  matButton="filled"
-                  [disabled]="firstFormGroup.invalid || secondFormGroup.invalid"
-                  (click)="update()">
-                  Update
-                </button>
+                <button matButton="filled" [disabled]="!canUpdate()" (click)="update()">Update</button>
               }
             </div>
           </ng-template>
         </form>
       </mat-step>
 
-      <!-- STEP 2 - STATIC ROUTES -->
+      <!-- STEP 2 - PEERINGS -->
+      @if (canProjectVPCRead()) {
+        <mat-step [stepControl]="peeringsForm" errorMessage="Form invalid.">
+          <ng-template matStepLabel>Peerings</ng-template>
+          <ng-template matStepContent>
+            <spx-vpc-peerings-form
+              [peerings]="peeringsForm"
+              [candidates]="peeringCandidates.hasValue() ? peeringCandidates.value() : []"
+              [vpcEid]="eid"
+              (changed)="onPeeringsChange()" />
+
+            <div class="product-create__step-buttons mt-2">
+              <button matButton="outlined" matStepperPrevious>Back <mat-icon>arrow_back_ios</mat-icon></button>
+              @if (canProjectSubnetRead()) {
+                <button matButton="filled" matStepperNext>Next</button>
+              } @else {
+                <button matButton="filled" [disabled]="!canUpdate()" (click)="update()">Update</button>
+              }
+            </div>
+          </ng-template>
+        </mat-step>
+      }
+
+      <!-- STEP 3 - STATIC ROUTES -->
       @if (canProjectSubnetRead()) {
         <mat-step [stepControl]="secondFormGroup" errorMessage="Form invalid.">
           <form>
@@ -54,6 +72,14 @@
                       <span>
                         <i>Define static routes for the VPC. (Maximum {{ MAX_STATIC_ROUTE }} manual routes)</i>
                       </span>
+                      @if (hasUnknownNextHop()) {
+                        <span>
+                          <i>
+                            The addresses of a new automatic peering are only known once it is saved. Update the VPC
+                            first, then add the routes to this peer.
+                          </i>
+                        </span>
+                      }
 
                       @if (secondFormGroup.errors?.['uniqueRoutes']) {
                         <div class="d-flex align-items-center color-error gap-1">
@@ -100,12 +126,21 @@
 
                           <mat-form-field>
                             <mat-label>Next Hop IP</mat-label>
-                            <input matInput formControlName="nextHopIP" placeholder="10.0.0.1" />
+                            <input
+                              matInput
+                              formControlName="nextHopIP"
+                              placeholder="10.0.0.1"
+                              [matAutocomplete]="nextHopAuto" />
+                            <mat-autocomplete #nextHopAuto="matAutocomplete">
+                              @for (option of nextHopOptions(route.get('cidr')?.value); track option.ip) {
+                                <mat-option [value]="option.ip">{{ option.ip }} ({{ option.peer }})</mat-option>
+                              }
+                            </mat-autocomplete>
                             @if (route.get('nextHopIP')?.errors?.['ip']) {
                               <mat-error>Invalid IP address</mat-error>
                             }
                             @if (route.get('nextHopIP')?.errors?.['ipRange']) {
-                              <mat-error>IP not in subnet range</mat-error>
+                              <mat-error>Not in a subnet range, nor a peer</mat-error>
                             }
                           </mat-form-field>
 
@@ -151,12 +186,7 @@
 
               <div class="product-create__step-buttons">
                 <button matButton="outlined" matStepperPrevious>Back <mat-icon>arrow_back_ios</mat-icon></button>
-                <button
-                  matButton="filled"
-                  [disabled]="firstFormGroup.invalid || secondFormGroup.invalid"
-                  (click)="update()">
-                  Update
-                </button>
+                <button matButton="filled" [disabled]="!canUpdate()" (click)="update()">Update</button>
               </div>
             </ng-template>
           </form>
