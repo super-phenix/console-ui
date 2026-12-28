@@ -9,7 +9,7 @@ import { ProductDisk, ProductInstance } from '@products/00_shared/models/product
 import { DiskService } from '@products/00_shared/services/disk.service';
 import { InstanceService } from '@products/00_shared/services/instance.service';
 import { SnapshotService } from '@products/00_shared/services/snapshot.service';
-import { APP_NAME_CLUSTER_LABEL_VALUE, APP_NAME_LABEL_KEY } from '@shared/models/consts';
+import { APP_NAME_CLUSTER_LABEL_VALUE, APP_NAME_LABEL_KEY, GENERATED_LABEL_KEY } from '@shared/models/consts';
 import { PermissionsEnum } from '@shared/models/permissions/permission.enum';
 import { PermissionService } from '@shared/services/permission.service';
 import { StateService } from '@shared/services/state.service';
@@ -151,6 +151,35 @@ describe('DiskDetailsComponent', () => {
     await fixture.whenStable();
 
     expect(component.isClusterInstance()).toBeTrue();
+  });
+
+  it('should disable edit and delete on a disk generated for another product', async () => {
+    permissionsSignal.set([PermissionsEnum.ProjectDiskWrite, PermissionsEnum.ProjectSnapshotWrite]);
+
+    for (const generated of ['false', 'true']) {
+      const disk = {
+        ...createMockDisk(),
+        mountStatus: { isMounted: false },
+        pvc: { metadata: { labels: { [GENERATED_LABEL_KEY]: generated } } },
+      } as unknown as ProductDisk;
+      diskSvc.get.and.returnValue(of(disk));
+      fixture = TestBed.createComponent(DiskDetailsComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      fixture.nativeElement.querySelector('[aria-label="Open options"]').click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const isGenerated = generated === 'true';
+      const deleteButton = document.querySelector<HTMLButtonElement>('[aria-label="Delete disk button"]');
+      expect(deleteButton?.disabled).toBe(isGenerated);
+      expect(document.querySelector('[aria-label="Edit disk button"]') === null).toBe(isGenerated);
+
+      fixture.destroy();
+      document.querySelectorAll('.cdk-overlay-container').forEach(el => el.replaceChildren());
+    }
   });
 
   it('should call DiskActions.redirectToParentKaas on redirectToCluster', () => {

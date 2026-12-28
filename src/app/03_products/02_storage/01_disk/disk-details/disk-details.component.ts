@@ -18,7 +18,7 @@ import { ProductDisk } from '@products/00_shared/models/product.model';
 import { DiskService } from '@products/00_shared/services/disk.service';
 import { InstanceService } from '@products/00_shared/services/instance.service';
 import { SnapshotService } from '@products/00_shared/services/snapshot.service';
-import { isClusterResource } from '@products/00_shared/utils/cluster-utils';
+import { isClusterManagedDisk, isClusterResource } from '@products/00_shared/utils/cluster-utils';
 import { getProductLabelInfo } from '@products/00_shared/utils/product-label-utils';
 import { BannerComponent } from '@shared/components/banner/banner.component';
 import { ContentHeaderComponent } from '@shared/components/content-header/content-header.component';
@@ -140,6 +140,11 @@ export class DiskDetailsComponent extends TabsBase {
       return false;
     }
   });
+
+  // Disk rendered for another product, read-only for users
+  isManagedDisk = computed(
+    () => this.diskProduct.hasValue() && isClusterManagedDisk(this.diskProduct.value().pvc?.metadata.labels)
+  );
 
   productLabelInfo = computed(() => {
     if (this.diskProduct.hasValue()) {

@@ -21,7 +21,11 @@ export function isClusterManagedDisk(labels?: Record<string, string>): boolean {
   if (!labels) {
     return false;
   }
-  return isClusterResource(labels) || labels[WORKLOAD_CLASS_LABEL_KEY] === WORKLOAD_CLASS_KAAS_DATASTORE_VALUE;
+  return (
+    isClusterResource(labels) ||
+    isGeneratedResource(labels) ||
+    labels[WORKLOAD_CLASS_LABEL_KEY] === WORKLOAD_CLASS_KAAS_DATASTORE_VALUE
+  );
 }
 
 // Default values

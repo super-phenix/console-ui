@@ -15,7 +15,7 @@
         </button>
 
         @if (
-          (runningStatus()?.reason !== 'Error' && canProjectSnapshotWrite() && !isClusterInstance()) ||
+          (runningStatus()?.reason !== 'Error' && canProjectSnapshotWrite() && !isClusterInstance() && !isManagedDisk()) ||
           (disk?.mountStatus?.isMounted && (instanceStatus() === 'Stopped' || instanceStatus() === 'Succeeded')) ||
           (canProjectSnapshotWrite() &&
             (disk?.disk?.status?.progress === '100.0%' || disk.pvc?.status?.phase === 'Bound')) ||
@@ -26,7 +26,7 @@
           <button matButton="filled" [matMenuTriggerFor]="menu" aria-label="Open options">Options</button>
 
           <mat-menu #menu="matMenu">
-            @if (runningStatus()?.reason !== 'Error' && canProjectSnapshotWrite() && !isClusterInstance()) {
+            @if (runningStatus()?.reason !== 'Error' && canProjectSnapshotWrite() && !isClusterInstance() && !isManagedDisk()) {
               <button
                 mat-menu-item
                 aria-label="Edit disk button"
@@ -75,7 +75,7 @@
                 mat-menu-item
                 aria-label="Delete disk button"
                 (click)="deleteDisk()"
-                [disabled]="disk?.mountStatus?.isMounted !== false || isClusterInstance()">
+                [disabled]="disk?.mountStatus?.isMounted !== false || isClusterInstance() || isManagedDisk()">
                 <mat-icon>delete</mat-icon>
                 Delete
               </button>
@@ -90,7 +90,8 @@
     diskProduct.hasValue() &&
     diskProduct.value().gitops !== 'true' &&
     !diskProduct.value().productTypeId &&
-    !isClusterInstance()
+    !isClusterInstance() &&
+    !isManagedDisk()
   ) {
     <spx-banner [level]="BannerLevelEnum.Warn" multiline>
       <span>Product not synchronized with the database.</span>

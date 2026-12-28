@@ -170,7 +170,7 @@ export class SecurityGroupListComponent {
       return false;
     }
 
-    if (filterMap.get('showClusterSecurityGroup') != 'true' && item.isClusterSecurityGroup) {
+    if (filterMap.get('showClusterSecurityGroup') != 'true' && (item.isClusterSecurityGroup || item.isGenerated)) {
       return false;
     }
 
