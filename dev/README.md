@@ -30,7 +30,7 @@ Ports `4200` and `8080` must be free. Set `MOCK_PORT` / `MOCK_UI_ORIGIN` for the
   typed against the app's `Product*` models.
 - Routes live in `dev/mock-server/index.ts`. Unhandled `GET`s return `[]` and unhandled writes return `{}`;
   both are logged as `[mock] unhandled ...` so you can see what to add.
-- Seeded products: instances (running + stopped), disks, backups (standalone + scheduled), VPCs, subnets (with NAT
+- Seeded products: instances (running + stopped), disks, backups (standalone + scheduled), VPCs (with peerings), subnets (with NAT
   gateway), Elastic IP (FIP + DNAT), load balancer, security group, Kubernetes cluster and SSH key.
   Snapshots, instance snapshots and buckets are not seeded yet.
 - Products created from the UI only get the generic fields (`id`, `productName`, `codeAZ`), so their detail

@@ -1,0 +1,162 @@
+<div class="info-card">
+  <div class="info-card__title">
+    <div class="d-flex align-items-center gap-2">
+      <div class="mat-icon--with-bg">
+        <mat-icon>hub</mat-icon>
+      </div>
+      Peerings
+    </div>
+  </div>
+
+  <div class="info-card__content info-card__content--multi-block">
+    <div class="info-card__block info-card__block--space-between align-items-center">
+      <div class="d-flex flex-column gap-2 mb-2">
+        <span>
+          <i>
+            Connect this VPC to other VPCs. Both sides must declare the peering, then route the traffic to the next hop
+            of the peer with static routes. (Maximum {{ MAX_PEERINGS }} peerings)
+          </i>
+        </span>
+
+        @if (peerings().errors?.['uniquePeers']) {
+          <div class="d-flex align-items-center color-error gap-1">
+            <mat-icon>error</mat-icon>
+            <mat-error>Each VPC can only be peered once.</mat-error>
+          </div>
+        }
+      </div>
+
+      <button
+        class="peering__add"
+        type="button"
+        matButton="tonal"
+        (click)="add()"
+        [disabled]="peerings().length >= MAX_PEERINGS">
+        <mat-icon>add</mat-icon> Add peering
+      </button>
+    </div>
+
+    @for (peering of peerings().controls; track peering; let i = $index) {
+      @let selected = candidate(peering);
+      <div class="info-card__hr"></div>
+      <div class="info-card__block flex-column" [formGroup]="peering">
+        <div class="product-create__step-form flex-wrap align-items-center">
+          <mat-form-field class="peering__field">
+            <mat-label>Peer</mat-label>
+            <mat-select formControlName="type" (selectionChange)="onTypeChange(peering)">
+              <mat-option value="internal">VPC of this project</mat-option>
+              <mat-option value="external">VPC of another project</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          @if (peering.controls.type.value === 'internal') {
+            <mat-form-field class="peering__field">
+              <mat-label>VPC</mat-label>
+              <mat-select formControlName="vpc" (selectionChange)="onPeerChange(peering)">
+                @for (vpc of candidates(); track vpc.eid) {
+                  <mat-option [value]="vpc.eid" [disabled]="isTaken(vpc.eid, peering)">
+                    {{ vpc.productName || vpc.id || vpc.eid }}
+                  </mat-option>
+                }
+                <!-- The peer may have been deleted -->
+                @if (peering.controls.vpc.value && !selected) {
+                  <mat-option [value]="peering.controls.vpc.value">{{ peering.controls.vpc.value }}</mat-option>
+                }
+              </mat-select>
+              @if (candidates().length === 0) {
+                <mat-hint>No other VPC in this project and AZ</mat-hint>
+              }
+              @if (peering.controls.vpc.hasError('required')) {
+                <mat-error>Select a VPC</mat-error>
+              }
+            </mat-form-field>
+          } @else {
+            <mat-form-field class="peering__field">
+              <mat-label>ID of the VPC</mat-label>
+              <input matInput formControlName="vpc" placeholder="spx-<uuid>" (input)="changed.emit()" />
+              @if (peering.controls.vpc.hasError('required')) {
+                <mat-error>The ID is required</mat-error>
+              } @else if (peering.controls.vpc.hasError('vpcId')) {
+                <mat-error>Must be the ID of a VPC, such as spx-&lt;uuid&gt;</mat-error>
+              }
+            </mat-form-field>
+          }
+
+          <mat-form-field class="peering__field">
+            <mat-label>Addresses</mat-label>
+            <mat-select formControlName="mode" (selectionChange)="onModeChange(peering)">
+              <mat-option value="auto">Automatic</mat-option>
+              <mat-option value="range">Custom range</mat-option>
+              <mat-option value="addresses">Custom addresses</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <button type="button" mat-icon-button color="warn" aria-label="Remove peering" (click)="remove(i)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+
+        @if (peering.controls.mode.value === 'range') {
+          <div class="product-create__step-form flex-wrap">
+            <mat-form-field class="peering__field">
+              <mat-label>Range</mat-label>
+              <input matInput formControlName="range" placeholder="169.254.10.0/30" (input)="changed.emit()" />
+              <mat-hint>The peer must use the same range</mat-hint>
+              @if (peering.controls.range.invalid) {
+                <mat-error>Must be the network address of a /30 of 169.254.0.0/16</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        } @else if (peering.controls.mode.value === 'addresses') {
+          <div class="product-create__step-form flex-wrap">
+            <mat-form-field class="peering__field">
+              <mat-label>Address of this VPC</mat-label>
+              <input
+                matInput
+                formControlName="localConnectIP"
+                placeholder="169.254.10.1/30"
+                (input)="onLocalAddressChange(peering)" />
+              <mat-hint>The peer must use the mirrored addresses</mat-hint>
+              @if (peering.controls.localConnectIP.invalid) {
+                <mat-error>Must be a host of 169.254.0.0/16, with a prefix from /16 to /30</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field class="peering__field">
+              <mat-label>Address of the peer</mat-label>
+              <input matInput formControlName="remoteConnectIP" placeholder="169.254.10.2" (input)="changed.emit()" />
+              @if (peering.controls.remoteConnectIP.hasError('peeringNetwork')) {
+                <mat-error>Must be another host of the network of this VPC's address</mat-error>
+              } @else if (peering.controls.remoteConnectIP.invalid) {
+                <mat-error>Must be an address of 169.254.0.0/16, without prefix</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        }
+
+        @if (peering.controls.type.value === 'external') {
+          <div class="peering__note">
+            The other project must declare the peering back with the ID of this VPC:
+            <spx-span-copy boxed [value]="vpcEid()" />
+          </div>
+        } @else if (selected) {
+          @if (selected.declaresPeering) {
+            <div class="peering__note">This VPC already declares the peering on its side.</div>
+          } @else if (selected.reciprocalAllowed) {
+            <mat-checkbox formControlName="reciprocal" (change)="changed.emit()">
+              Also declare the peering on {{ selected.productName || selected.eid }}
+            </mat-checkbox>
+          } @else {
+            <div class="peering__note">
+              @if (selected.gitops === 'true') {
+                This VPC is managed by GitOps: declare the peering in its manifest too.
+              } @else {
+                The peering cannot be declared on this VPC from here: it must also be declared on its side.
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+</div>

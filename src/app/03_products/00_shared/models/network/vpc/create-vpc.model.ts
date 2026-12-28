@@ -1,4 +1,4 @@
-import { StaticRoute } from './vpc.model';
+import { PeeringInput, StaticRoute } from './vpc.model';
 
 export class CreateVPC {
   constructor(init: Partial<CreateVPC>) {
@@ -19,4 +19,7 @@ export class UpdateVPC {
   };
 
   staticRoutes?: StaticRoute[];
+
+  // Replaces the peerings of the VPC, they are kept when absent
+  peerings?: PeeringInput[];
 }

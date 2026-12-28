@@ -279,6 +279,12 @@
           </ng-template>
         </mat-tab>
       }
+
+      <mat-tab label="Peerings">
+        <ng-template matTabContent>
+          <spx-vpc-details-peerings [az]="az()" [vpc]="vpc" />
+        </ng-template>
+      </mat-tab>
     </mat-tab-group>
   }
 </div>
