@@ -164,6 +164,18 @@ describe('VpcUpdateComponent', () => {
     expect(component.canUpdate()).toBeFalse();
   });
 
+  it('should invalidate them without the permission to read subnets too', async () => {
+    await create([PermissionsEnum.ProjectVPCRead, PermissionsEnum.ProjectVPCWrite]);
+    expect(component.canUpdate()).toBeTrue();
+    component.peeringsForm.removeAt(0);
+    component.onPeeringsChange();
+    expect(component.secondFormGroup.at(0).get('nextHopIP')?.hasError('ipRange')).toBeTrue();
+
+    // The other addresses cannot be checked without the subnets
+    component.secondFormGroup.at(0).get('nextHopIP')?.setValue('10.9.0.1');
+    expect(component.canUpdate()).toBeTrue();
+  });
+
   it('should suggest the next hops in the family of the route', async () => {
     await create(all);
     expect(component.nextHopOptions('10.0.0.0/8')).toEqual([{ ip: '169.254.5.2', peer: 'peer-name' }]);

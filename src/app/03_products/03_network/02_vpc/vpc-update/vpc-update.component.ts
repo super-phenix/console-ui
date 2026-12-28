@@ -38,6 +38,7 @@ import { StateService } from '@shared/services/state.service';
 import { ipValidator, uniqueRoutesValidator } from '@shared/utils/validators';
 import { firstValueFrom, forkJoin, Observable, of } from 'rxjs';
 import {
+  isLinkAddress,
   isPeerNextHop,
   newPeeringForm,
   PeeringForm,
@@ -150,6 +151,9 @@ export class VpcUpdateComponent {
     this.vpcSvc
       .get(this.stateSvc.organization()!.id, this.stateSvc.project()!.id, this.selectedAz(), this.eid)
       .subscribe(res => {
+        // Set first: the validation of the routes needs the addresses of the saved peerings
+        this.vpc.set(res);
+
         this.firstFormGroup.reset({
           az: this.selectedAz(),
           productName: res.productName,
@@ -181,8 +185,6 @@ export class VpcUpdateComponent {
             );
           });
         }
-
-        this.vpc.set(res);
       });
   }
 
@@ -338,7 +340,8 @@ export class VpcUpdateComponent {
         });
         return isIPinAnyRange ? null : { ipRange: true };
       }
-      return null;
+      // The subnets are unknown, but the address of a peering which is not there is wrong anyway
+      return isLinkAddress(nextHop) ? { ipRange: true } : null;
     };
   }
 }

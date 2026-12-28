@@ -184,6 +184,11 @@ export function peeringNextHops(selfEid: string, input: PeeringInput, saved?: VP
   return remote === undefined ? undefined : toNextHops(remote);
 }
 
+/** Whether an IP is in the networks reserved for the links of the peerings, where only a peer can be a next hop */
+export function isLinkAddress(ip: string): boolean {
+  return IsIPinRange('169.254.0.0/16', ip) || IsIPinRange('fd00:169:254::/112', ip);
+}
+
 /** Whether an IP is one of the next hops. IPv6 addresses can be written in several ways, so they are not compared as text */
 export function isPeerNextHop(ip: string, { ipv4, ipv6 }: PeeringNextHops = {}): boolean {
   return (!!ipv4 && IsIPinRange(`${ipv4}/32`, ip)) || (!!ipv6 && IsIPinRange(`${ipv6}/128`, ip));

@@ -1,6 +1,7 @@
 import { FormArray } from '@angular/forms';
 import { VPCPeering } from '@products/00_shared/models/network/vpc/vpc.model';
 import {
+  isLinkAddress,
   isPeerNextHop,
   newPeeringForm,
   PeeringForm,
@@ -148,5 +149,10 @@ describe('VPC peering utils', () => {
     expect(isPeerNextHop('fd00:169:254:0::a02', nextHops)).toBeTrue();
     expect(isPeerNextHop('169.254.10.1', nextHops)).toBeFalse();
     expect(isPeerNextHop('169.254.10.2')).toBeFalse();
+  });
+
+  it('should recognize the addresses of the links', () => {
+    expect(['169.254.10.2', 'fd00:169:254::a02'].every(isLinkAddress)).toBeTrue();
+    expect(['10.1.0.2', 'fd00:169:255::a02', ''].some(isLinkAddress)).toBeFalse();
   });
 });
