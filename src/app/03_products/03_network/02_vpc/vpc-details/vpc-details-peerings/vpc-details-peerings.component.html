@@ -1,15 +1,17 @@
 <div class="product-details">
   <div class="mt-2 product-list__table">
     <mat-table [dataSource]="peerings()">
-      <ng-container matColumnDef="peer">
-        <mat-header-cell *matHeaderCellDef> Peer </mat-header-cell>
+      <ng-container matColumnDef="id">
+        <mat-header-cell *matHeaderCellDef> ID </mat-header-cell>
         <mat-cell *matCellDef="let el">
-          <div class="peering__lines">
-            @if (el.name) {
-              <span class="text-truncate">{{ el.name }}</span>
-            }
-            <spx-span-copy boxed showCopyOnHover [value]="el.vpc" />
-          </div>
+          <spx-span-copy boxed showCopyOnHover [value]="el.vpc" />
+        </mat-cell>
+      </ng-container>
+
+      <ng-container matColumnDef="name">
+        <mat-header-cell *matHeaderCellDef> Name </mat-header-cell>
+        <mat-cell *matCellDef="let el">
+          <span class="text-truncate">{{ el.name }}</span>
         </mat-cell>
       </ng-container>
 

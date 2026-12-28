@@ -60,7 +60,7 @@ export class VpcDetailsPeeringsComponent {
   az = input.required<string>();
   vpc = input.required<ProductVPC>();
 
-  protected readonly columns = ['peer', 'status', 'local', 'nextHop', 'actions'];
+  protected readonly columns = ['id', 'name', 'status', 'local', 'nextHop', 'actions'];
 
   // Only used to show the names of the internal peers
   private candidates = rxResource({
