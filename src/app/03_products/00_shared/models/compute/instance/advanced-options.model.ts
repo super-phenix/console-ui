@@ -70,6 +70,7 @@ export interface EfiOptionsInput extends BlockToggleInput {
 export interface AdvancedOptionsInput {
   devices?: {
     tpm?: TpmOptionsInput;
+    networkInterfaceMultiqueue?: BlockToggleInput;
   };
   firmware?: {
     bootloader?: {

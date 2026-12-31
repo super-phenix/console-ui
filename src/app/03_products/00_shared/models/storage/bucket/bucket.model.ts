@@ -1,5 +1,8 @@
 export interface BucketView {
+  // S3 bucket name, empty until the provisioner generates it when nameOverride is set.
   name: string;
+  // Custom name prefix: the bucket is named "<nameOverride>-<uuid>".
+  nameOverride?: string;
   storageClass: string;
   phase?: string;
   endpoint?: string;
@@ -11,7 +14,7 @@ export interface BucketView {
 }
 
 export interface S3Config {
-  storageClasses: string[];
+  storageClasses?: string[] | null;
   maxBucketSize: string;
   maxBucketObjects: number;
 }

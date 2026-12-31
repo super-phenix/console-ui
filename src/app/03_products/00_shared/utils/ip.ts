@@ -124,6 +124,35 @@ export function IsIPinRange(range: string, ip: string): boolean {
   });
 }
 
+export function CidrOverlaps(a: string, b: string): boolean {
+  const parse = (cidr: string) => {
+    const [ip, prefixStr, ...rest] = cidr.trim().split('/');
+    if (rest.length > 0 || !ip || !/^\d{1,3}$/.test(prefixStr ?? '') || !IsValidIp(ip)) {
+      return null;
+    }
+    const isIpv4 = IsValidIPv4(ip);
+    if (ip.includes('.') && !isIpv4) {
+      return null;
+    }
+    return parseInt(prefixStr, 10) <= (isIpv4 ? 32 : 128) ? ip : null;
+  };
+
+  const ipA = parse(a);
+  const ipB = parse(b);
+  if (!ipA || !ipB) {
+    return false;
+  }
+  return IsIPinRange(a.trim(), ipB) || IsIPinRange(b.trim(), ipA);
+}
+
+export function OverlappedRanges<T extends { cidr: string }>(cidrs: string, ranges: readonly T[]): T[] {
+  const entries = cidrs
+    .split(',')
+    .map(c => c.trim())
+    .filter(c => c);
+  return ranges.filter(r => entries.some(c => CidrOverlaps(c, r.cidr)));
+}
+
 // Generate a random address in the load balancer virtual IP range (198.18.0.0/16, SPX RFC008),
 // skipping the network and broadcast-like .0 and .255 host bytes.
 export function GenerateRandomVirtualIp(): string {

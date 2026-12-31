@@ -31,6 +31,7 @@ import { PermissionService } from '@shared/services/permission.service';
 import { StateService } from '@shared/services/state.service';
 import { forkJoin, Observable, of } from 'rxjs';
 import { VpcActions } from '../vpc-actions.utils';
+import { VpcDetailsPeeringsComponent } from './vpc-details-peerings/vpc-details-peerings.component';
 import { environment } from '@env/environment';
 
 class StaticRouteDisplay implements StaticRoute {
@@ -60,6 +61,7 @@ class StaticRouteDisplay implements StaticRoute {
     SpanCopyComponent,
     GridDirective,
     KeyValuePipe,
+    VpcDetailsPeeringsComponent,
   ],
   templateUrl: './vpc-details.component.html',
   styleUrl: './vpc-details.component.scss',
@@ -183,7 +185,7 @@ export class VpcDetailsComponent extends TabsBase {
   }
 
   copyShareLink() {
-    const url = `https://${window.location.host}/redirect/${this.stateSvc.organization()?.id}/${this.stateSvc.project()?.id}/${this.az()}/vpc/${this.routeParams()?.['id']}`;
+    const url = `${window.location.origin}/redirect/${this.stateSvc.organization()?.id}/${this.stateSvc.project()?.id}/${this.az()}/vpc/${this.routeParams()?.['id']}`;
     this.copy(url);
   }
 

@@ -6,7 +6,8 @@ import { InstanceService } from '@products/00_shared/services/instance.service';
 import { Organization, Project } from '@shared/models/data/organization';
 import { StateService } from '@shared/services/state.service';
 import { of } from 'rxjs';
-import { InstanceGpuCreateComponent, NO_GPU } from './instance-gpu-create.component';
+import { NO_GPU } from '@products/00_shared/models/compute/instance/instance';
+import { InstanceGpuCreateComponent } from './instance-gpu-create.component';
 
 describe('InstanceGpuCreateComponent', () => {
   const rtx: GpuClass = { id: 'nvidia-rtx-pro-6000-bse', displayName: 'NVIDIA RTX PRO 6000' };

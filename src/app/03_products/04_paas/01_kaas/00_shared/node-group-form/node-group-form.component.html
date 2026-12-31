@@ -110,6 +110,19 @@
           }
         </mat-form-field>
 
+        @if (gpuOptions().length > 0) {
+          <mat-form-field>
+            <mat-label>GPU</mat-label>
+            <mat-select formControlName="gpu" data-testid="gpu-select">
+              <mat-option [value]="NO_GPU">None</mat-option>
+              @for (gpu of gpuOptions(); track gpu.id) {
+                <mat-option [value]="gpu.id">{{ gpu.displayName }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>One dedicated GPU per worker</mat-hint>
+          </mat-form-field>
+        }
+
         <mat-form-field>
           <mat-label>Boot disk size</mat-label>
           <input type="number" matInput pattern="[0-9]+" min="1" max="5000" formControlName="bootDiskSize" />
@@ -131,6 +144,20 @@
             </mat-error>
           }
         </mat-form-field>
+      </div>
+      <div class="d-flex align-items-center">
+        <mat-checkbox formControlName="networkInterfaceMultiqueue" data-testid="multiqueue-checkbox">
+          Network multiqueue
+        </mat-checkbox>
+        <button
+          type="button"
+          mat-icon-button
+          class="icon-btn--small"
+          matTooltip="One network queue per vCPU on the workers, for higher network throughput."
+          matTooltipPosition="right"
+          aria-label="Network multiqueue help">
+          <mat-icon>help</mat-icon>
+        </button>
       </div>
     </div>
     <button mat-icon-button (click)="removeGroup.emit(index())"><mat-icon>delete</mat-icon></button>

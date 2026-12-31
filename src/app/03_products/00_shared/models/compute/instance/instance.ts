@@ -82,6 +82,9 @@ export interface GpuClass {
   displayName: string;
 }
 
+/** Value of the "None" option of the GPU selects. */
+export const NO_GPU = '';
+
 export class CreateInstance {
   constructor(init: Partial<CreateInstance>) {
     Object.assign(this, init);
@@ -152,6 +155,8 @@ export interface CreateInstanceNetwork {
 export interface CreateInstanceDisk {
   order: number;
   cdrom: boolean;
+  // The controller numbers the boot order of the other disks from their order.
+  doNotBoot?: boolean;
   eid?: string;
   disk?: CreateDisk;
   bus?: string;

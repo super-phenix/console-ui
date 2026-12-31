@@ -32,6 +32,17 @@ npm run start:local
 
 This swaps `public/environnement.js` for `public/local/environment.js` automatically.
 
+### Without a backend (mock mode)
+
+To browse the console with fake data and no backend, run:
+
+```bash
+make dev
+```
+
+Any email/password logs you in. See [`dev/README.md`](../dev/README.md) for details. Mock code lives outside `src/`
+and is never part of a production build.
+
 ### Custom Environments
 
 Copy the template and adjust the values:

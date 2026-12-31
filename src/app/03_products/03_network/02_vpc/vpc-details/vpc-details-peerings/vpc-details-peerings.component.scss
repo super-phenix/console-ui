@@ -1,0 +1,18 @@
+.peering {
+  &__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    padding-block: 0.5rem;
+  }
+}
+
+// Keep the IPv6 addresses on one line
+.mat-column-local {
+  --col-min-width: 200px;
+}
+
+.mat-column-nextHop {
+  --col-min-width: 230px;
+}

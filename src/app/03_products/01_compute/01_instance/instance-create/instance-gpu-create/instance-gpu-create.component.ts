@@ -3,13 +3,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
-import { GpuClass } from '@products/00_shared/models/compute/instance/instance';
+import { GpuClass, NO_GPU } from '@products/00_shared/models/compute/instance/instance';
 import { InstanceService } from '@products/00_shared/services/instance.service';
 import { StateService } from '@shared/services/state.service';
 import { of } from 'rxjs';
-
-/** Value of the "None" option. */
-export const NO_GPU = '';
 
 @Component({
   selector: 'spx-instance-gpu-create',

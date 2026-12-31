@@ -15,9 +15,11 @@ import {
   CPU_DEFAULT_VALUE,
   CPU_VALIDATORS,
   CpuValue,
+  GpuClass,
   MEMORY_DEFAULT_VALUE,
   MEMORY_VALIDATORS,
   MemoryValue,
+  NO_GPU,
 } from '@products/00_shared/models/compute/instance/instance';
 import {
   controlPlaneNetworkPolicies,
@@ -163,7 +165,7 @@ export class KaasCreateComponent {
   subnetsProduct = rxResource({
     params: () => this.selectedAz(),
     stream: () => {
-      if (this.selectedAz() !== '' && this.stateSvc.organization()?.id && this.stateSvc.project()?.id) {
+      if (this.selectedAz() && this.stateSvc.organization()?.id && this.stateSvc.project()?.id) {
         return this.subnetSvc.listByAZ(
           this.stateSvc.organization()!.id,
           this.stateSvc.project()!.id,
@@ -175,15 +177,31 @@ export class KaasCreateComponent {
     },
   });
 
-  kubeVersions = rxResource({
-    params: () => [this.stateSvc.organization(), this.stateSvc.project()],
+  gpuClassList = rxResource<GpuClass[], string | null>({
+    params: () => this.selectedAz(),
     stream: () => {
-      if (this.stateSvc.organization()?.id && this.stateSvc.project()?.id) {
-        return this.kaasSvc.getKubeVersions(this.stateSvc.organization()!.id, this.stateSvc.project()!.id);
+      if (this.selectedAz() && this.stateSvc.organization()?.id && this.stateSvc.project()?.id) {
+        return this.instanceSvc
+          .listGpuClasses(this.stateSvc.organization()!.id, this.stateSvc.project()!.id, this.selectedAz()!)
+          .pipe(catchError(() => of<GpuClass[]>([])));
+      }
+      return of<GpuClass[]>([]);
+    },
+    defaultValue: [],
+  });
+
+  kubeVersions = rxResource({
+    params: () => [this.stateSvc.organization(), this.stateSvc.project(), this.selectedAz()],
+    stream: () => {
+      if (this.stateSvc.organization()?.id && this.stateSvc.project()?.id && this.selectedAz()) {
+        return this.kaasSvc
+          .getKubeVersions(this.stateSvc.organization()!.id, this.stateSvc.project()!.id, this.selectedAz()!)
+          .pipe(catchError(() => of<string[]>([])));
       } else {
-        return of([]);
+        return of<string[]>([]);
       }
     },
+    defaultValue: [],
   });
 
   networks = Array<CreateKaasNetwork[]>();
@@ -204,6 +222,17 @@ export class KaasCreateComponent {
       }
     });
 
+    // A class picked for another AZ may not exist in the new one.
+    effect(() => {
+      const classes = this.gpuClassList.value();
+      this.groups.controls.forEach(group => {
+        const gpu = group.get('gpu');
+        if (gpu && gpu.value !== NO_GPU && !classes.some(c => c.id === gpu.value)) {
+          gpu.setValue(NO_GPU);
+        }
+      });
+    });
+
     // Clear the DR toggle if the selected version stops supporting it.
     effect(() => {
       if (!this.drSupported() && this.disasterRecovery()) {
@@ -211,10 +240,12 @@ export class KaasCreateComponent {
       }
     });
 
+    // Select the first version of the AZ, or clear a version the new AZ doesn't list.
     effect(() => {
-      if (this.kubeVersions.hasValue() && this.kubeVersions.value()?.length > 0) {
-        this.firstFormGroup.get('kubeVersion')?.setValue(this.kubeVersions.value()[0]);
+      if (this.kubeVersions.isLoading()) {
+        return;
       }
+      this.firstFormGroup.controls.kubeVersion.setValue(this.kubeVersions.value()[0] ?? '');
     });
 
     effect(() => {
@@ -301,6 +332,8 @@ export class KaasCreateComponent {
       memory: this.fb.nonNullable.control<MemoryValue>(memory, MEMORY_VALIDATORS),
       storageClass: this.fb.nonNullable.control(storageClass, Validators.required),
       bootDiskSize: this.fb.nonNullable.control(bootDiskSize, Validators.required),
+      gpu: this.fb.nonNullable.control<string>(NO_GPU),
+      networkInterfaceMultiqueue: this.fb.nonNullable.control(false),
     });
   }
 
@@ -324,6 +357,8 @@ export class KaasCreateComponent {
           bootDiskSize: v.bootDiskSize!,
           storageClass: v.storageClass!,
           subnets: this.networks[i],
+          gpu: v.gpu ? [{ device: v.gpu }] : undefined,
+          networkInterfaceMultiqueue: v.networkInterfaceMultiqueue || undefined,
         };
       });
 

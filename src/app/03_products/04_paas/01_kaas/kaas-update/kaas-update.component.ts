@@ -18,9 +18,11 @@ import {
   CPU_DEFAULT_VALUE,
   CPU_VALIDATORS,
   CpuValue,
+  GpuClass,
   MEMORY_DEFAULT_VALUE,
   MEMORY_VALIDATORS,
   MemoryValue,
+  NO_GPU,
 } from '@products/00_shared/models/compute/instance/instance';
 import {
   controlPlaneNetworkPolicies,
@@ -173,6 +175,11 @@ export class KaasUpdateComponent {
   }
 
   storageClassList = signal<string[]>([]);
+  gpuClassList = signal<GpuClass[]>([]);
+  // GPU class of each node group when the cluster was loaded, to warn about worker replacement.
+  private initialGpus = new Map<string, string>();
+  // Network multiqueue of each existing group, to warn when the update replaces its workers.
+  private initialMultiqueue = new Map<string, boolean>();
   subnets = signal<ProductSubnet[]>([]);
   kubeVersions = signal<string[]>([]);
   // Deployed kube version with no configured chart. Users must change it before upgrading.
@@ -236,12 +243,21 @@ export class KaasUpdateComponent {
     ).then(v => this.storageClassList.set(v));
 
     firstValueFrom(
+      this.instanceSvc
+        .listGpuClasses(this.stateSvc.organization()!.id, this.stateSvc.project()!.id, this.selectedAz()!)
+        .pipe(catchError(() => of<GpuClass[]>([])))
+    ).then(v => this.gpuClassList.set(v));
+
+    firstValueFrom(
       this.subnetSvc.listByAZ(this.stateSvc.organization()!.id, this.stateSvc.project()!.id, this.selectedAz()!)
     ).then(v => this.subnets.set(v));
 
-    firstValueFrom(this.kaasSvc.getKubeVersions(this.stateSvc.organization()!.id, this.stateSvc.project()!.id)).then(
-      v => this.kubeVersions.set(v)
-    );
+    // Supported versions depend on the SPX version of the cluster AZ.
+    firstValueFrom(
+      this.kaasSvc
+        .getKubeVersions(this.stateSvc.organization()!.id, this.stateSvc.project()!.id, this.selectedAz())
+        .pipe(catchError(() => of<string[]>([])))
+    ).then(v => this.kubeVersions.set(v));
   }
 
   loadKaaSCluser(kaas: UpdateKaaSProduct) {
@@ -302,7 +318,13 @@ export class KaasUpdateComponent {
 
     this.groups.controls = [];
     const groups = kaas.spec?.groups.sort((a, b) => a.name.localeCompare(b.name)) || [];
+    this.initialGpus.clear();
+    this.initialMultiqueue.clear();
     groups.forEach((el, i) => {
+      const gpu = el.gpu?.[0]?.device ?? NO_GPU;
+      this.initialGpus.set(el.name, gpu);
+      const multiqueue = !!el.networkInterfaceMultiqueue;
+      this.initialMultiqueue.set(el.name, multiqueue);
       this.groups.push(
         this.newNodeGroup(
           el.name,
@@ -312,7 +334,9 @@ export class KaasUpdateComponent {
           el.memory,
           el.storageClass,
           el.bootDiskSize,
-          false
+          false,
+          gpu,
+          multiqueue
         )
       );
       this.initNetworkList[i] = el.subnets.map(s => s.id);
@@ -345,6 +369,34 @@ export class KaasUpdateComponent {
     });
   }
 
+  /** True when an existing node group gets another GPU class, or loses or gains one. */
+  gpuChanged(): boolean {
+    return this.groups.controls.some(group => {
+      const initial = this.initialGpus.get(group.get('name')?.value);
+      return initial !== undefined && initial !== group.get('gpu')?.value;
+    });
+  }
+
+  /** True when network multiqueue is turned on or off on an existing node group. */
+  multiqueueChanged(): boolean {
+    return this.groups.controls.some(group => {
+      const initial = this.initialMultiqueue.get(group.get('name')?.value);
+      return initial !== undefined && initial !== group.get('networkInterfaceMultiqueue')?.value;
+    });
+  }
+
+  /** Confirmation text, naming the changes that replace the workers of a node group. */
+  private workersReplacedWarning(): string {
+    const changes = [
+      ...(this.gpuChanged() ? ['the GPU'] : []),
+      ...(this.multiqueueChanged() ? ['the network multiqueue'] : []),
+    ];
+    const question = `Are you sure you want to update "${this.name()}" ?`;
+    return changes.length
+      ? `${question} Changing ${changes.join(' or ')} of a node group replaces its workers one by one.`
+      : question;
+  }
+
   isNetworkValid() {
     return this.networks.every(v => v.length > 0);
   }
@@ -368,7 +420,9 @@ export class KaasUpdateComponent {
     memory: MemoryValue,
     storageClass: string,
     bootDiskSize: number,
-    editableName: boolean
+    editableName: boolean,
+    gpu: string = NO_GPU,
+    networkInterfaceMultiqueue = false
   ) {
     return this.fb.group({
       // The name of a provisioned group is its pool name and cannot change.
@@ -379,6 +433,8 @@ export class KaasUpdateComponent {
       memory: this.fb.nonNullable.control<MemoryValue>(memory, MEMORY_VALIDATORS),
       storageClass: this.fb.nonNullable.control(storageClass, Validators.required),
       bootDiskSize: this.fb.nonNullable.control(bootDiskSize, Validators.required),
+      gpu: this.fb.nonNullable.control<string>(gpu),
+      networkInterfaceMultiqueue: this.fb.nonNullable.control(networkInterfaceMultiqueue),
     });
   }
 
@@ -394,7 +450,7 @@ export class KaasUpdateComponent {
       const ref = this.dialog.open(ConfirmDialog, {
         data: {
           title: `Update cluster`,
-          content: `Are you sure you want to update "${this.name()}" ?`,
+          content: this.workersReplacedWarning(),
         },
       });
 
@@ -413,6 +469,8 @@ export class KaasUpdateComponent {
             bootDiskSize: v.bootDiskSize!,
             storageClass: v.storageClass!,
             subnets: this.networks[i],
+            gpu: v.gpu ? [{ device: v.gpu }] : [],
+            networkInterfaceMultiqueue: v.networkInterfaceMultiqueue,
           };
         });
 

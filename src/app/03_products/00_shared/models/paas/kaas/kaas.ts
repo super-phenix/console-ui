@@ -110,6 +110,10 @@ export interface CreateKaasNodes {
   bootDiskSize: number;
   storageClass: string;
   subnets: CreateKaasNetwork[];
+  /** GPU class given to each worker of the group: 0 or 1 entry. */
+  gpu?: { device: string }[];
+  /** vhost multiqueue on the workers' virtio network interfaces. Off when omitted. */
+  networkInterfaceMultiqueue?: boolean;
 }
 
 export interface CreateKaasNetwork {

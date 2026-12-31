@@ -51,6 +51,7 @@ export interface DiskElement {
   name: string;
   disk?: DiskBus;
   cdrom?: CDRomBus;
+  bootOrder?: number;
 }
 
 export interface DiskBus {

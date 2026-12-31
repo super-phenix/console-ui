@@ -33,7 +33,7 @@ import {
   UpdateInstance,
   VM_TYPE_DEFAULT,
 } from '@products/00_shared/models/compute/instance/instance';
-import { extractVolumeEID } from '@products/00_shared/models/compute/instance/utils';
+import { extractVolumeEID, isDoNotBoot } from '@products/00_shared/models/compute/instance/utils';
 import { guestMemory } from '@products/00_shared/utils/quantity';
 import { extractNetworksFromInstance } from '../instance-actions.utils';
 import {
@@ -256,6 +256,7 @@ export class InstanceUpdateComponent {
                 disks.push({
                   order: counter,
                   cdrom: !!d.cdrom,
+                  doNotBoot: isDoNotBoot(d, diskList),
                   bus: d.disk?.bus || BUS_AUTO.value,
                   eid: volume ? extractVolumeEID(volume) : d.name,
                 });

@@ -1,0 +1,85 @@
+<div class="product-details">
+  <div class="mt-2 product-list__table">
+    <mat-table [dataSource]="peerings()">
+      <ng-container matColumnDef="id">
+        <mat-header-cell *matHeaderCellDef> ID </mat-header-cell>
+        <mat-cell *matCellDef="let el">
+          <spx-span-copy boxed showCopyOnHover [value]="el.vpc" />
+        </mat-cell>
+      </ng-container>
+
+      <ng-container matColumnDef="name">
+        <mat-header-cell *matHeaderCellDef> Name </mat-header-cell>
+        <mat-cell *matCellDef="let el">
+          <span class="text-truncate">{{ el.name }}</span>
+        </mat-cell>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <mat-header-cell *matHeaderCellDef> Status </mat-header-cell>
+        <mat-cell *matCellDef="let el">
+          <span [matTooltip]="el.statusDisplay.help">
+            <mat-chip [class]="'status-chip--' + el.statusDisplay.chip" disabled="true">
+              {{ el.statusDisplay.label }}
+            </mat-chip>
+          </span>
+        </mat-cell>
+      </ng-container>
+
+      <ng-container matColumnDef="local">
+        <mat-header-cell *matHeaderCellDef> Local address </mat-header-cell>
+        <mat-cell *matCellDef="let el">
+          <div class="peering__lines">
+            @for (address of [el.link.localIPv4, el.link.localIPv6]; track $index) {
+              @if (address) {
+                <span>{{ address }}</span>
+              }
+            }
+          </div>
+        </mat-cell>
+      </ng-container>
+
+      <ng-container matColumnDef="nextHop">
+        <mat-header-cell *matHeaderCellDef> Next hop to the peer </mat-header-cell>
+        <mat-cell *matCellDef="let el">
+          <div class="peering__lines">
+            @for (nextHop of [el.link.nextHopIPv4, el.link.nextHopIPv6]; track $index) {
+              @if (nextHop) {
+                <spx-span-copy [value]="nextHop" />
+              }
+            }
+            @if (!el.link.nextHopIPv4 && !el.link.nextHopIPv6) {
+              <span>Unknown</span>
+            }
+          </div>
+        </mat-cell>
+      </ng-container>
+
+      <ng-container matColumnDef="actions" stickyEnd>
+        <mat-header-cell *matHeaderCellDef></mat-header-cell>
+        <mat-cell *matCellDef="let el">
+          @if (el.hasDetails) {
+            <a
+              mat-icon-button
+              class="color-primary"
+              [routerLink]="['/products', 'network', 'vpc', 'details', az(), el.vpc]"
+              aria-label="Go to the peer VPC"
+              target="_blank">
+              <mat-icon>open_in_new</mat-icon>
+            </a>
+          }
+        </mat-cell>
+      </ng-container>
+
+      <tr class="d-flex mat-mdc-row" *matNoDataRow>
+        <td class="mat-mdc-cell d-flex flex-grow align-items-center justify-content-center">
+          No peerings for this VPC.
+        </td>
+        <td class="mat-mdc-cell mat-column-actions mat-column-actions--empty"></td>
+      </tr>
+
+      <mat-header-row *matHeaderRowDef="columns; sticky: true"></mat-header-row>
+      <mat-row *matRowDef="let row; columns: columns"></mat-row>
+    </mat-table>
+  </div>
+</div>

@@ -1,3 +1,4 @@
+import { GpuClass } from '../../compute/instance/instance';
 import { ObjectMeta } from '../../common.model';
 
 export interface Cluster {
@@ -55,6 +56,8 @@ export interface MachineTemplate {
   cpu: MachineTemplateCPU;
   memory: MachineTemplateMemory;
   preference: MachineTemplatePreference;
+  /** GPU class given to each worker of the group. Absent when the group has no GPU. */
+  gpus?: GpuClass[];
 }
 
 export interface MachineTemplateCPU {

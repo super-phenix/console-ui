@@ -1,0 +1,17 @@
+.peering {
+  &__add {
+    flex-shrink: 0;
+  }
+
+  &__field {
+    flex: 1 1 220px;
+  }
+
+  &__note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font: var(--mat-sys-body-medium);
+  }
+}
