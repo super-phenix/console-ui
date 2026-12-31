@@ -41,6 +41,7 @@ import { PermissionService } from '@shared/services/permission.service';
 import { StateService } from '@shared/services/state.service';
 import { catchError, EMPTY, firstValueFrom, of } from 'rxjs';
 import { DBaaSTopologyComponent } from '../00_shared/dbaas-topology/dbaas-topology.component';
+import { dbaasStorageValidators } from '../00_shared/dbaas-validators';
 
 @Component({
   selector: 'spx-dbaas-update',
@@ -95,7 +96,7 @@ export class DBaaSUpdateComponent {
     ]),
     cpu: this.fb.nonNullable.control<number>(1, CPU_VALIDATORS),
     memory: this.fb.nonNullable.control<MemoryValue>('', MEMORY_VALIDATORS),
-    storage: this.fb.nonNullable.control(1, [Validators.required, Validators.min(1)]),
+    storage: this.fb.nonNullable.control(1, dbaasStorageValidators(1)),
     externalAccess: this.fb.nonNullable.control(false),
   });
 
@@ -181,7 +182,7 @@ export class DBaaSUpdateComponent {
       externalAccess: res.spec.externalAccess,
     });
     // Storage can only grow
-    this.formGroup.controls.storage.setValidators([Validators.required, Validators.min(res.spec.storage)]);
+    this.formGroup.controls.storage.setValidators(dbaasStorageValidators(res.spec.storage));
     this.formGroup.controls.storage.updateValueAndValidity();
     this.app.set(res);
   }

@@ -125,7 +125,9 @@
                     <input type="number" matInput min="1" formControlName="storage" />
                     <span matTextSuffix>GiB</span>
                     <mat-hint>Storage can grow later, never shrink.</mat-hint>
-                    @if (sizingFormGroup.controls.storage.hasError('min')) {
+                    @if (sizingFormGroup.controls.storage.hasError('pattern')) {
+                      <mat-error>Enter a whole number of GiB.</mat-error>
+                    } @else if (sizingFormGroup.controls.storage.hasError('min')) {
                       <mat-error>The minimum value is 1 GiB.</mat-error>
                     }
                   </mat-form-field>

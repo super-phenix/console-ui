@@ -76,6 +76,20 @@ describe('DBaaSCreateComponent', () => {
     });
   });
 
+  const storageCases: { name: string; value: number; valid: boolean }[] = [
+    { name: 'whole number', value: 10, valid: true },
+    { name: 'decimal', value: 10.5, valid: false },
+    { name: 'below the minimum', value: 0, valid: false },
+  ];
+
+  storageCases.forEach(({ name, value, valid }) => {
+    it(`validates the storage: ${name}`, () => {
+      const storage = component.sizingFormGroup.controls.storage;
+      storage.setValue(value);
+      expect(storage.valid).toBe(valid);
+    });
+  });
+
   it('does not load versions before an AZ is selected', () => {
     expect(dbaasSvc.getPostgresVersions).not.toHaveBeenCalled();
     expect(component.generalFormGroup.controls.version.value).toBe('');

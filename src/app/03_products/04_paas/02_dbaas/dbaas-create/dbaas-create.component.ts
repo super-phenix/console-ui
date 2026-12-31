@@ -39,7 +39,7 @@ import { VIRTUAL_IP_RANGE } from '@shared/models/consts';
 import { StateService } from '@shared/services/state.service';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { DBaaSTopologyComponent } from '../00_shared/dbaas-topology/dbaas-topology.component';
-import { virtualIpValidator } from '../00_shared/dbaas-validators';
+import { dbaasStorageValidators, virtualIpValidator } from '../00_shared/dbaas-validators';
 
 @Component({
   selector: 'spx-dbaas-create',
@@ -96,7 +96,7 @@ export class DBaaSCreateComponent {
     ]),
     cpu: this.fb.nonNullable.control<number>(DBAAS_DEFAULT_CPU, CPU_VALIDATORS),
     memory: this.fb.nonNullable.control<MemoryValue>(DBAAS_DEFAULT_MEMORY, MEMORY_VALIDATORS),
-    storage: this.fb.nonNullable.control(DBAAS_DEFAULT_STORAGE, [Validators.required, Validators.min(1)]),
+    storage: this.fb.nonNullable.control(DBAAS_DEFAULT_STORAGE, dbaasStorageValidators(1)),
     storageClass: this.fb.nonNullable.control('', Validators.required),
   });
 

@@ -98,7 +98,9 @@
                       <input type="number" matInput [min]="current.storage" formControlName="storage" />
                       <span matTextSuffix>GiB</span>
                       <mat-hint>Can grow from {{ current.storage }} GiB, never shrink.</mat-hint>
-                      @if (formGroup.controls.storage.hasError('min')) {
+                      @if (formGroup.controls.storage.hasError('pattern')) {
+                        <mat-error>Enter a whole number of GiB.</mat-error>
+                      } @else if (formGroup.controls.storage.hasError('min')) {
                         <mat-error>Storage cannot go below {{ current.storage }} GiB.</mat-error>
                       }
                     </mat-form-field>

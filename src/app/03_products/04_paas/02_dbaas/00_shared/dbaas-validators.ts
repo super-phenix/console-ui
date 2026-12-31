@@ -1,6 +1,13 @@
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { IsIPinRange, IsValidIPv4 } from '@products/00_shared/utils/ip';
 import { VIRTUAL_IP_RANGE } from '@shared/models/consts';
+
+// Storage is a whole number of GiB.
+export const dbaasStorageValidators = (min: number) => [
+  Validators.required,
+  Validators.pattern(/^\d+$/),
+  Validators.min(min),
+];
 
 // The database load balancer VIP must be an IPv4 address in the virtual IP range (SPX RFC008).
 export function virtualIpValidator(): ValidatorFn {
