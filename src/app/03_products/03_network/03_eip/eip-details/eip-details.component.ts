@@ -13,6 +13,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EipService } from '@products/00_shared/services/eip.service';
+import { isGeneratedResource } from '@products/00_shared/utils/cluster-utils';
 import { getProductLabelInfo } from '@products/00_shared/utils/product-label-utils';
 import { SubnetService } from '@products/00_shared/services/subnet.service';
 import { BannerComponent } from '@shared/components/banner/banner.component';
@@ -83,6 +84,18 @@ export class EipDetailsComponent {
 
     return false;
   });
+
+  // Elastic IP rendered for another product, read-only for users
+  isGeneratedEip = computed(
+    () => this.eipProduct.hasValue() && isGeneratedResource(this.eipProduct.value().eip?.metadata.labels)
+  );
+  canEdit = computed(
+    () =>
+      this.canProjectEipWrite() &&
+      this.eipProduct.hasValue() &&
+      this.eipProduct.value().gitops !== 'true' &&
+      !this.isGeneratedEip()
+  );
 
   productLabelInfo = computed(() => {
     if (this.eipProduct.hasValue()) {

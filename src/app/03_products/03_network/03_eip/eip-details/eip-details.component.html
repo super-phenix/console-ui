@@ -14,11 +14,11 @@
         </button>
         @let eip = eipProduct.value()!;
 
-        @if ((canProjectEipWrite() && eip.gitops !== 'true') || (canProjectArgoCdRead() && eip.gitops === 'true')) {
+        @if (canEdit() || (canProjectArgoCdRead() && eip.gitops === 'true')) {
           <button matButton="filled" [matMenuTriggerFor]="menu" aria-label="Open options">Options</button>
 
           <mat-menu #menu="matMenu">
-            @if (canProjectEipWrite() && eip.gitops !== 'true') {
+            @if (canEdit()) {
               <button
                 mat-menu-item
                 aria-label="Edit Elastic IP button"
@@ -36,7 +36,7 @@
               </button>
             }
 
-            @if (canProjectEipWrite() && eip.gitops !== 'true') {
+            @if (canEdit()) {
               <mat-divider></mat-divider>
               <button mat-menu-item aria-label="Delete Elastic IP button" (click)="deleteEIP()">
                 <mat-icon>delete</mat-icon>
@@ -49,7 +49,18 @@
     }
   </div>
 
-  @if (eipProduct.hasValue() && eipProduct.value().gitops !== 'true' && !eipProduct.value().productTypeId) {
+  @if (isGeneratedEip()) {
+    <spx-banner [level]="BannerLevelEnum.Info">
+      <span>Managed by another product, this Elastic IP can't be edited or deleted.</span>
+    </spx-banner>
+  }
+
+  @if (
+    eipProduct.hasValue() &&
+    eipProduct.value().gitops !== 'true' &&
+    !eipProduct.value().productTypeId &&
+    !isGeneratedEip()
+  ) {
     <spx-banner [level]="BannerLevelEnum.Warn" multiline>
       <span>Product not synchronized with the database.</span>
       <span>
